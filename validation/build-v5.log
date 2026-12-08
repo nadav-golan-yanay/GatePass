@@ -1,0 +1,182 @@
+warning: in the working copy of 'src/main/cli/cli.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/msp/msp.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/msp/msp_protocol_v2_betaflight.h', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/osd/osd.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/osd/osd.h', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/osd/osd_elements.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/pg/pg_ids.h', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/cli/cli.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/msp/msp.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/msp/msp_protocol_v2_betaflight.h', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/osd/osd.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/osd/osd.h', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/osd/osd_elements.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/pg/pg_ids.h', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/cli/cli.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/msp/msp.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/msp/msp_protocol_v2_betaflight.h', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/osd/osd.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/osd/osd.h', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/osd/osd_elements.c', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'src/main/pg/pg_ids.h', CRLF will be replaced by LF the next time Git touches it
+%% (optimised) ./src/platform/common/stm32/config_flash.c 
+%% (optimised) ./src/platform/common/stm32/adc_impl.c 
+%% (size optimised) ./src/platform/common/stm32/bus_spi_pinconfig.c 
+%% (optimised) ./src/platform/common/stm32/serial_uart_hw.c 
+%% (size optimised) ./src/platform/common/stm32/pwm_output_beeper.c 
+%% (speed optimised) ./src/platform/common/stm32/pwm_output_dshot_shared.c 
+%% (optimised) ./src/platform/common/stm32/dshot_dpwm.c 
+%% (speed optimised) ./src/platform/common/stm32/dshot_bitbang_shared.c 
+%% (optimised) ./src/platform/common/stm32/camera_control.c 
+%% (speed optimised) ./src/platform/common/stm32/bus_spi_hw.c 
+%% (optimised) ./src/platform/AT32/adc_at32f43x.c 
+%% (optimised) ./src/platform/AT32/bus_spi_at32bsp.c 
+%% (optimised) ./src/platform/AT32/dma_reqmap_mcu.c 
+%% (optimised) ./src/platform/AT32/dshot_bitbang.c 
+%% (optimised) ./src/platform/AT32/dshot_bitbang_stdperiph.c 
+%% (optimised) ./src/platform/AT32/light_ws2811strip_at32f43x.c 
+%% (optimised) ./src/platform/AT32/pwm_output_at32bsp.c 
+%% (optimised) ./src/platform/AT32/pwm_output_dshot.c 
+%% (optimised) ./src/platform/AT32/timer_at32bsp.c 
+%% (optimised) ./src/platform/AT32/timer_at32f43x.c 
+%% (optimised) ./src/main/drivers/dshot_bitbang_decode.c 
+%% (speed optimised) ./src/main/drivers/accgyro/accgyro_mpu.c 
+%% (optimised) ./src/main/drivers/adc.c 
+%% (size optimised) ./src/main/drivers/bus_spi_config.c 
+%% (size optimised) ./src/main/drivers/serial_pinconfig.c 
+%% (size optimised) ./src/main/drivers/serial_escserial.c 
+%% (optimised) ./src/main/msc/usbd_storage_sd_spi.c 
+%% (optimised) ./src/main/drivers/flash/flash.c 
+%% (optimised) ./src/main/drivers/flash/flash_m25p16.c 
+%% (optimised) ./src/main/drivers/flash/flash_w25m.c 
+%% (optimised) ./src/main/build/version.c 
+%% (optimised) ./src/main/common/time.c 
+%% (optimised) ./src/main/config/config.c 
+%% (size optimised) ./src/main/config/feature.c 
+%% (size optimised) ./src/main/cli/cli.c 
+%% (size optimised) ./src/main/cli/settings.c 
+%% (optimised) ./src/main/drivers/dshot.c 
+%% (optimised) ./src/main/drivers/dshot_command.c 
+%% (speed optimised) ./src/main/drivers/bus.c 
+%% (optimised) ./src/main/drivers/light_led.c 
+%% (optimised) ./src/main/drivers/motor.c 
+%% (optimised) ./src/main/drivers/pwm_output.c 
+%% (optimised) ./src/main/drivers/sound_beeper.c 
+%% (optimised) ./src/main/drivers/timer_common.c 
+%% (speed optimised) ./src/main/fc/tasks.c 
+%% (optimised) ./src/main/io/beeper.c 
+%% (size optimised) ./src/main/io/serial.c 
+%% (optimised) ./src/main/msp/msp.c 
+%% (optimised) ./src/main/sensors/battery.c 
+%% (optimised) ./src/main/sensors/current.c 
+%% (optimised) ./src/main/sensors/voltage.c 
+%% (size optimised) ./src/main/fc/init.c 
+%% (optimised) ./src/main/fc/controlrate_profile.c 
+%% (speed optimised) ./src/main/fc/core.c 
+%% (optimised) ./src/main/fc/rc_adjustments.c 
+%% (speed optimised) ./src/main/fc/rc_controls.c 
+%% (optimised) ./src/main/fc/rc_modes.c 
+%% (optimised) ./src/main/flight/failsafe.c 
+%% (speed optimised) ./src/main/flight/imu.c 
+%% (speed optimised) ./src/main/flight/mixer.c 
+%% (size optimised) ./src/main/flight/mixer_init.c 
+%% (optimised) ./src/main/flight/mixer_tricopter.c 
+%% (speed optimised) ./src/main/flight/pid.c 
+%% (optimised) ./src/main/flight/position.c 
+%% (speed optimised) ./src/main/flight/rpm_filter.c 
+%% (optimised) ./src/main/flight/servos.c 
+%% (size optimised) ./src/main/io/serial_4way.c 
+%% (size optimised) ./src/main/io/serial_4way_avrootloader.c 
+%% (speed optimised) ./src/main/rx/rx.c 
+%% (size optimised) ./src/main/sensors/acceleration_init.c 
+%% (speed optimised) ./src/main/sensors/boardalignment.c 
+%% (speed optimised) ./src/main/sensors/gyro.c 
+%% (size optimised) ./src/main/sensors/gyro_init.c 
+%% (optimised) ./src/main/sensors/initialisation.c 
+%% (optimised) ./src/main/blackbox/blackbox.c 
+%% (size optimised) ./src/main/cms/cms.c 
+%% (size optimised) ./src/main/cms/cms_menu_ledstrip.c 
+%% (size optimised) ./src/main/cms/cms_menu_misc.c 
+%% (size optimised) ./src/main/cms/cms_menu_osd.c 
+%% (optimised) ./src/main/io/displayport_max7456.c 
+%% (optimised) ./src/main/io/displayport_msp.c 
+%% (optimised) ./src/main/io/ledstrip.c 
+%% (size optimised) ./src/main/osd/osd.c 
+%% (size optimised) ./src/main/osd/osd_custom_text.c 
+%% (size optimised) ./src/main/osd/osd_elements.c 
+%% (size optimised) ./src/main/osd/osd_warnings.c 
+%% (optimised) ./src/main/sensors/barometer.c 
+%% (optimised) ./src/main/sensors/rangefinder.c 
+%% (optimised) ./src/main/sensors/opticalflow.c 
+%% (optimised) ./src/main/telemetry/telemetry.c 
+%% (optimised) ./src/main/telemetry/crsf.c 
+%% (optimised) ./src/main/telemetry/ghst.c 
+%% (optimised) ./src/main/telemetry/srxl.c 
+%% (optimised) ./src/main/telemetry/frsky_hub.c 
+%% (optimised) ./src/main/telemetry/jetiexbus.c 
+%% (optimised) ./src/main/telemetry/smartport.c 
+%% (optimised) ./src/main/telemetry/mavlink.c 
+%% (optimised) ./src/main/telemetry/ibus.c 
+%% (optimised) ./src/main/telemetry/ibus_shared.c 
+%% (optimised) ./src/main/sensors/esc_sensor.c 
+%% (size optimised) ./src/main/io/vtx.c 
+%% (size optimised) ./src/main/io/vtx_control.c 
+%% (speed optimised) ./src/main/drivers/bus_spi.c 
+%% (speed optimised) ./src/main/drivers/serial_uart.c 
+%% (speed optimised) ./src/main/drivers/accgyro/accgyro_spi_bmi270.c 
+%% (size optimised) ./src/main/drivers/accgyro/accgyro_spi_icm426xx.c 
+%% (size optimised) ./src/main/drivers/accgyro/accgyro_spi_mpu6000.c 
+%% (size optimised) ./src/main/drivers/barometer/barometer_2smpb_02b.c 
+%% (size optimised) ./src/main/drivers/barometer/barometer_bmp280.c 
+%% (optimised) ./src/main/drivers/barometer/barometer_dps310.c 
+%% (optimised) ./src/main/drivers/barometer/barometer_lps22df.c 
+%% (size optimised) ./src/main/drivers/barometer/barometer_qmp6988.c 
+%% (optimised) ./src/main/drivers/max7456.c 
+%% (size optimised) ./src/main/drivers/vtx_rtc6705.c 
+%% (size optimised) ./src/main/drivers/vtx_rtc6705_soft_spi.c 
+%% (optimised) ./src/main/pg/adc.c 
+%% (optimised) ./src/main/pg/alt_hold_multirotor.c 
+%% (optimised) ./src/main/pg/autopilot.c 
+%% (optimised) ./src/main/pg/beeper.c 
+%% (optimised) ./src/main/pg/beeper_dev.c 
+%% (optimised) ./src/main/pg/board.c 
+%% (optimised) ./src/main/pg/bus_i2c.c 
+%% (optimised) ./src/main/pg/bus_spi.c 
+%% (optimised) ./src/main/pg/dashboard.c 
+%% (optimised) ./src/main/pg/displayport_profiles.c 
+%% (optimised) ./src/main/pg/dyn_notch.c 
+%% (optimised) ./src/main/pg/flash.c 
+%% (optimised) ./src/main/pg/flight_plan.c 
+%% (optimised) ./src/main/pg/gps.c 
+%% (optimised) ./src/main/pg/gps_rescue_multirotor.c 
+%% (optimised) ./src/main/pg/gyrodev.c 
+%% (optimised) ./src/main/pg/max7456.c 
+%% (optimised) ./src/main/pg/motor.c 
+%% (optimised) ./src/main/pg/msp.c 
+%% (optimised) ./src/main/pg/pilot.c 
+%% (optimised) ./src/main/pg/piniobox.c 
+%% (optimised) ./src/main/pg/pinio.c 
+%% (optimised) ./src/main/pg/pin_pull_up_down.c 
+%% (optimised) ./src/main/pg/pos_hold_multirotor.c 
+%% (optimised) ./src/main/pg/rcdevice.c 
+%% (optimised) ./src/main/pg/rpm_filter.c 
+%% (optimised) ./src/main/pg/rx.c 
+%% (optimised) ./src/main/pg/scheduler.c 
+%% (optimised) ./src/main/pg/serial_uart.c 
+%% (optimised) ./src/main/pg/stats.c 
+%% (optimised) ./src/main/pg/timerio.c 
+%% (optimised) ./src/main/pg/usb.c 
+%% (optimised) ./src/main/pg/vcd.c 
+%% (optimised) ./src/main/pg/vtx_io.c 
+%% (optimised) ./src/main/pg/vtx_table.c 
+Linking AT32F435G_IFLIGHT_BLITZ_F435 
+Memory region         Used Size  Region Size  %age Used
+           FLASH:         524 B        16 KB      3.20%
+    FLASH_CONFIG:           0 B        16 KB      0.00%
+          FLASH1:      536969 B       992 KB     52.86%
+   SYSTEM_MEMORY:           0 B        16 KB      0.00%
+             RAM:      114392 B       192 KB     58.18%
+       MEMORY_B1:           0 B          0 B
+   text	   data	    bss	    dec	    hex	filename
+ 530857	   6636	 107752	 645245	  9d87d	./obj/main/betaflight_AT32F435G_IFLIGHT_BLITZ_F435.elf
+Creating HEX ./obj/betaflight_2026.6.2_AT32F435G_IFLIGHT_BLITZ_F435.hex 

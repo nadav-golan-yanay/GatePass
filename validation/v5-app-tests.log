@@ -1,0 +1,13 @@
+⚠ SSL certificates not found - Running in HTTP mode
+  WebAuthn features will not be available without HTTPS
+  See WEBAUTHN_SETUP.md for certificate setup instructions
+  Server will be available at: http://localhost:8080
+
+ RUN  v4.1.10 C:/Users/nadav/Documents/Codex/2026-12-02/how-x20/work/betaflight-app
+
+
+ Test Files  3 passed (3)
+      Tests  24 passed (24)
+   Start at  14:08:41
+   Duration  15.27s (transform 24.93s, setup 233ms, import 38.30s, tests 47ms, environment 6.41s)
+

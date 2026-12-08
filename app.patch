@@ -1,0 +1,1185 @@
+diff --git a/locales/en/messages.json b/locales/en/messages.json
+index e129a92..de822ae 100755
+--- a/locales/en/messages.json
++++ b/locales/en/messages.json
+@@ -9901,5 +9901,92 @@
+     },
+     "preflightNotamLastFetched": {
+         "message": "Last fetched"
++    },
++    "osdPagesTitle": {
++        "message": "255 OSD pages"
++    },
++    "osdPagesEdit": {
++        "message": "Edit extended pages"
++    },
++    "osdPagesEnable": {
++        "message": "Use extended pages on the FC"
++    },
++    "osdPagesPrevious": {
++        "message": "Previous"
++    },
++    "osdPagesNext": {
++        "message": "Next"
++    },
++    "osdPagesPage": {
++        "message": "Page"
++    },
++    "osdPagesLoading": {
++        "message": "Loading page…"
++    },
++    "osdPagesSharedPositions": {
++        "message": "Select the fields for this page below. Camera Frame supports its own size and position on each page with compatible firmware. Other positions and formatting are shared."
++    },
++    "osdPagesInherited": {
++        "message": "This page has not been configured yet. It inherits profile 1, warnings and its page number."
++    },
++    "osdPagesEmpty": {
++        "message": "No fields are selected. Saving this page will deliberately create an empty screen."
++    },
++    "osdPagesChannel": {
++        "message": "Radio channel"
++    },
++    "osdPagesSelection": {
++        "message": "Selection mode"
++    },
++    "osdPagesCycle": {
++        "message": "Pages in step cycle"
++    },
++    "osdPagesStartup": {
++        "message": "Startup page (0 = standard profiles)"
++    },
++    "osdPagesMapping": {
++        "message": "1000 µs → page 1; 2000 µs → page 255. Page {{page}} is near {{pulse}} µs. Selection settles for 100 ms. The radio link must transmit at least 255 distinct values."
++    },
++    "osdPagesCopyLegacy": {
++        "message": "Copy standard profile"
++    },
++    "osdPagesCopyPage": {
++        "message": "Copy page"
++    },
++    "osdPagesCopy": {
++        "message": "Copy into this page"
++    },
++    "osdPagesSaveHint": {
++        "message": "Edits on other pages are retained. Use the OSD Save button to store all changed pages."
++    },
++    "osdPagesChannelOff": {
++        "message": "Disabled"
++    },
++    "osdPagesAbsolute": {
++        "message": "Potentiometer — direct page selection"
++    },
++    "osdPagesStep": {
++        "message": "Switch — previous / next"
++    },
++    "osdFrameSizeTitle": {
++        "message": "Camera Frame rectangle size"
++    },
++    "osdFrameWidth": {
++        "message": "Width (columns)"
++    },
++    "osdFrameHeight": {
++        "message": "Height (rows)"
++    },
++    "osdFrameSizeHint": {
++        "message": "Enable Camera Frame in the element list to see the rectangle. Resize here, drag it in the preview, then Save. Size and position apply to all pages."
++    },
++    "osdFrameX": {
++        "message": "Left (column, starting at 0)"
++    },
++    "osdFrameY": {
++        "message": "Top (row, starting at 0)"
++    },
++    "osdFramePageHint": {
++        "message": "This rectangle belongs to the selected OSD page. Enable Camera Frame, set its size and position, then Save. Other pages keep their own rectangle."
+     }
+ }
+diff --git a/src/components/tabs/OsdTab.vue b/src/components/tabs/OsdTab.vue
+index 9f480f3..cdea90f 100644
+--- a/src/components/tabs/OsdTab.vue
++++ b/src/components/tabs/OsdTab.vue
+@@ -4,6 +4,51 @@
+             <div class="tab_title">{{ $t("osdSetupTitle") }}</div>
+             <WikiButton docUrl="OSD" />
+ 
++            <OsdPagesPanel v-if="hasLoadedConfig" :disabled="isSaving" />
++            <UiBox v-if="hasLoadedConfig && osdStore.isSupported" :title="$t('osdFrameSizeTitle')" class="mb-3">
++                <div class="flex flex-wrap items-center gap-4">
++                    <label for="osd-frame-width">{{ $t("osdFrameWidth") }}</label>
++                    <UInputNumber
++                        id="osd-frame-width"
++                        :model-value="osdStore.cameraFrame.width"
++                        :min="2"
++                        :max="Math.min(30, osdStore.displaySize.x)"
++                        :disabled="isSaving"
++                        @update:model-value="(v) => resizeCameraFrame(v, osdStore.cameraFrame.height)"
++                    />
++                    <label for="osd-frame-height">{{ $t("osdFrameHeight") }}</label>
++                    <UInputNumber
++                        id="osd-frame-height"
++                        :model-value="osdStore.cameraFrame.height"
++                        :min="2"
++                        :max="Math.min(16, osdStore.displaySize.y)"
++                        :disabled="isSaving"
++                        @update:model-value="(v) => resizeCameraFrame(osdStore.cameraFrame.width, v)"
++                    />
++                </div>
++                <div class="flex flex-wrap items-center gap-4">
++                    <label for="osd-frame-x">{{ $t("osdFrameX") }}</label>
++                    <UInputNumber
++                        id="osd-frame-x"
++                        :model-value="osdStore.cameraFrame.x"
++                        :min="0"
++                        :max="Math.max(0, osdStore.displaySize.x - osdStore.cameraFrame.width)"
++                        :disabled="isSaving || pagesStore.loading"
++                        @update:model-value="(v) => moveCameraFrame(v, osdStore.cameraFrame.y)"
++                    />
++                    <label for="osd-frame-y">{{ $t("osdFrameY") }}</label>
++                    <UInputNumber
++                        id="osd-frame-y"
++                        :model-value="osdStore.cameraFrame.y"
++                        :min="0"
++                        :max="Math.max(0, osdStore.displaySize.y - osdStore.cameraFrame.height)"
++                        :disabled="isSaving || pagesStore.loading"
++                        @update:model-value="(v) => moveCameraFrame(osdStore.cameraFrame.x, v)"
++                    />
++                </div>
++                <p>{{ $t(osdStore.pageFrameEditing ? "osdFramePageHint" : "osdFrameSizeHint") }}</p>
++            </UiBox>
++
+             <!-- Warning: No OSD Chip Detected -->
+             <UiBox
+                 v-if="
+@@ -38,10 +83,10 @@
+                             <template #title>
+                                 <HelpIcon :text="$t('osdSetupProfilesTitle')" />
+                                 <span
+-                                    v-for="profileIdx in osdStore.numberOfProfiles"
++                                    v-for="profileIdx in visibleProfileColumns"
+                                     :key="profileIdx"
+                                     class="inline-block w-5 text-center font-bold"
+-                                    >{{ profileIdx }}</span
++                                    >{{ pagesStore.editing ? pagesStore.page : profileIdx }}</span
+                                 >
+                             </template>
+                             <!-- Search box -->
+@@ -64,15 +109,23 @@
+                                 >
+                                     <!-- Profile checkboxes -->
+                                     <div class="flex gap-1 shrink-0">
+-                                        <template v-for="profileIdx in osdStore.numberOfProfiles" :key="profileIdx">
++                                        <template v-for="profileIdx in visibleProfileColumns" :key="profileIdx">
+                                             <input
+                                                 type="checkbox"
+-                                                :checked="field.isVisible[profileIdx - 1]"
++                                                :checked="
++                                                    pagesStore.editing
++                                                        ? pagesStore.isVisible(field.index)
++                                                        : field.isVisible[profileIdx - 1]
++                                                "
++                                                :disabled="
++                                                    isSaving ||
++                                                    (pagesStore.editing && (pagesStore.loading || !pagesStore.draft))
++                                                "
+                                                 @change="toggleFieldVisibility(field.index, profileIdx - 1, $event)"
+                                                 :aria-label="
+                                                     $t('osdToggleElementVisibility', {
+                                                         element: $t(field.text, field.textParams),
+-                                                        profile: profileIdx,
++                                                        profile: pagesStore.editing ? pagesStore.page : profileIdx,
+                                                     })
+                                                 "
+                                                 class="size-4"
+@@ -228,7 +281,7 @@
+                     <!-- Settings Column -->
+                     <div class="col-span-1">
+                         <!-- Active Profile Selector -->
+-                        <UiBox :title="$t('osdSetupSelectedProfileTitle')">
++                        <UiBox v-if="!pagesStore.editing" :title="$t('osdSetupSelectedProfileTitle')">
+                             <SettingRow :label="$t('osdSetupSelectedProfileTitle')">
+                                 <USelect v-model="activeProfile" :items="profileOptions" size="xs" />
+                             </SettingRow>
+@@ -506,12 +559,12 @@
+                     {{ $t("osdSetupFontManagerTitle") }}
+                 </UButton>
+                 <UFieldGroup size="sm" orientation="horizontal" class="flex!">
+-                    <UButton @click="saveConfig()" :disabled="!osdStore.dirty || isSaving">
++                    <UButton @click="saveConfig()" :disabled="!osdStore.dirty || pagesStore.loading || isSaving">
+                         {{ saveButtonText }}
+                     </UButton>
+                     <UDropdownMenu v-slot="{ open }" :items="saveMenuItems" :content="{ align: 'end', side: 'top' }">
+                         <UButton
+-                            :disabled="!osdStore.dirty || isSaving"
++                            :disabled="!osdStore.dirty || pagesStore.loading || isSaving"
+                             :icon="open ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+                             square
+                         />
+@@ -524,6 +577,8 @@
+ 
+ <script setup>
+ import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
++import OsdPagesPanel from "./osd/OsdPagesPanel.vue";
++import { useOsdPagesStore } from "@/stores/osdPages";
+ import { useOsdStore } from "@/stores/osd";
+ import { useFlightControllerStore } from "@/stores/fc";
+ import { useOsdPreview, clampStringPreviewPosition, clampArrayPreviewPosition } from "@/composables/useOsdPreview";
+@@ -552,6 +607,10 @@ import semver from "semver";
+ import { API_VERSION_1_45 } from "@/js/data_storage";
+ 
+ const osdStore = useOsdStore();
++const pagesStore = useOsdPagesStore();
++const visibleProfileColumns = computed(() =>
++    pagesStore.editing ? [1] : Array.from({ length: osdStore.numberOfProfiles }, (_, i) => i + 1),
++);
+ const fcStore = useFlightControllerStore();
+ 
+ // Refs for DOM elements
+@@ -583,7 +642,7 @@ const saveMenuItems = computed(() => [
+         {
+             label: i18n.getMessage("osdSetupSave"),
+             icon: "i-lucide-save",
+-            disabled: !osdStore.dirty || isSaving.value,
++            disabled: !osdStore.dirty || pagesStore.loading || isSaving.value,
+             onSelect: saveConfig,
+         },
+         {
+@@ -772,7 +831,7 @@ function compareLocalizedFields(a, b) {
+ // Filtered display items based on search
+ const filteredDisplayItems = computed(() => {
+     const query = elementSearchQuery.value.toLowerCase();
+-    const filtered = osdStore.displayItems.filter((field) => {
++    const filtered = osdStore.previewDisplayItems.filter((field) => {
+         if (!field.name) {
+             return false;
+         }
+@@ -809,9 +868,22 @@ function unhighlightField() {
+ }
+ 
+ // Toggle field visibility for a specific profile
++function moveCameraFrame(x, y) {
++    osdStore.setCameraFramePosition(x, y);
++    updatePreviewBuffer();
++    trackChange("cameraFrame", "position");
++}
++
++function resizeCameraFrame(width, height) {
++    osdStore.setCameraFrameSize(width, height);
++    updatePreviewBuffer();
++    trackChange("cameraFrame", "size");
++}
++
+ function toggleFieldVisibility(fieldIndex, profileIndex, event) {
+-    osdStore.updateDisplayItemVisibility(fieldIndex, profileIndex, event.target.checked);
+-    trackChange("displayItem", osdStore.displayItems[fieldIndex].name);
++    if (pagesStore.editing) pagesStore.setVisible(fieldIndex, event.target.checked);
++    else osdStore.updateDisplayItemVisibility(fieldIndex, profileIndex, event.target.checked);
++    trackChange("displayItem", osdStore.previewDisplayItems[fieldIndex].name);
+     updatePreview();
+ }
+ 
+@@ -1003,7 +1075,7 @@ function onDragStart(event, cell) {
+         return;
+     }
+ 
+-    const displayItem = osdStore.displayItems[field.index];
++    const displayItem = osdStore.previewDisplayItems[field.index];
+     if (!displayItem) {
+         return;
+     }
+@@ -1078,7 +1150,7 @@ function onDropCell(event) {
+     event.currentTarget.removeAttribute("style");
+ 
+     const fieldId = Number.parseInt(event.dataTransfer.getData("text/plain"));
+-    const displayItem = osdStore.displayItems[fieldId];
++    const displayItem = osdStore.previewDisplayItems[fieldId];
+     if (!displayItem) {
+         return;
+     }
+@@ -1106,7 +1178,9 @@ function onDropCell(event) {
+     }
+ 
+     // Update display item position
+-    displayItem.position = position;
++    if (displayItem.name === "OSD_CAMERA_FRAME") {
++        osdStore.setCameraFramePosition(position % displaySize.x, Math.floor(position / displaySize.x));
++    } else displayItem.position = position;
+     trackChange("position", displayItem.name);
+     updatePreview();
+ 
+@@ -1200,7 +1274,9 @@ function applyPresetPosition(field, positionKey) {
+         return;
+     }
+ 
+-    field.position = finalPosition;
++    if (field.name === "OSD_CAMERA_FRAME") {
++        osdStore.setCameraFramePosition(finalPosition % displaySize.x, Math.floor(finalPosition / displaySize.x));
++    } else field.position = finalPosition;
+     trackChange("position", field.name);
+     updatePreview();
+ 
+@@ -1581,6 +1657,7 @@ onMounted(async () => {
+ });
+ 
+ onUnmounted(() => {
++    pagesStore.cancelPending();
+     document.removeEventListener("click", handleClickOutside);
+     analyticsChanges.value = {};
+     cleanupDragPreviewElement();
+diff --git a/src/components/tabs/osd/OsdPagesPanel.vue b/src/components/tabs/osd/OsdPagesPanel.vue
+new file mode 100644
+index 0000000..8522763
+--- /dev/null
++++ b/src/components/tabs/osd/OsdPagesPanel.vue
+@@ -0,0 +1,99 @@
++<template>
++    <UiBox v-if="pages.supported || pages.error" :title="$t('osdPagesTitle')" class="mb-3">
++        <p v-if="pages.error" role="alert" class="mb-2">{{ pages.error }}</p>
++        <template v-if="pages.supported">
++            <div class="flex flex-wrap items-center gap-3 mb-3">
++                <label class="flex items-center gap-2"
++                    ><USwitch v-model="pages.editorEnabled" :disabled="disabled" />{{ $t("osdPagesEdit") }}</label
++                >
++                <label class="flex items-center gap-2"
++                    ><USwitch
++                        :model-value="pages.config.selected > 0"
++                        :disabled="disabled"
++                        @update:model-value="(v) => (pages.config.selected = v ? pages.page : 0)"
++                    />{{ $t("osdPagesEnable") }}</label
++                >
++            </div>
++            <template v-if="pages.editing">
++                <div class="flex flex-wrap items-center gap-2 mb-3">
++                    <UButton :disabled="busy || pages.page <= 1" @click="pages.selectPage(pages.page - 1)">{{
++                        $t("osdPagesPrevious")
++                    }}</UButton>
++                    <label for="osd-page-number">{{ $t("osdPagesPage") }}</label>
++                    <UInputNumber
++                        id="osd-page-number"
++                        :model-value="pages.page"
++                        :min="1"
++                        :max="255"
++                        :disabled="busy"
++                        @update:model-value="(v) => pages.selectPage(Number(v))"
++                    />
++                    <span>/ 255</span>
++                    <UButton :disabled="busy || pages.page >= 255" @click="pages.selectPage(pages.page + 1)">{{
++                        $t("osdPagesNext")
++                    }}</UButton>
++                    <span v-if="pages.loading" role="status">{{ $t("osdPagesLoading") }}</span>
++                </div>
++                <p class="mb-2">{{ $t("osdPagesSharedPositions") }}</p>
++                <p v-if="pages.draft && !pages.draft.configured" class="mb-2">{{ $t("osdPagesInherited") }}</p>
++                <p v-if="pages.draft && !pages.draft.visible.some(Boolean)" role="status" class="mb-2">
++                    {{ $t("osdPagesEmpty") }}
++                </p>
++                <div class="grid gap-3 md:grid-cols-2">
++                    <SettingRow :label="$t('osdPagesChannel')"
++                        ><USelect v-model="pages.config.aux" :items="auxOptions" :disabled="busy"
++                    /></SettingRow>
++                    <SettingRow :label="$t('osdPagesSelection')"
++                        ><USelect v-model="pages.config.mode" :items="modeOptions" :disabled="busy"
++                    /></SettingRow>
++                    <SettingRow v-if="pages.config.mode === 0" :label="$t('osdPagesCycle')"
++                        ><UInputNumber v-model="pages.config.cycle" :min="1" :max="255" :disabled="busy"
++                    /></SettingRow>
++                    <SettingRow :label="$t('osdPagesStartup')"
++                        ><UInputNumber v-model="pages.config.selected" :min="0" :max="255" :disabled="busy"
++                    /></SettingRow>
++                </div>
++                <p v-if="pages.config.mode === 1" class="my-2">
++                    {{ $t("osdPagesMapping", { page: pages.page, pulse: pulse }) }}
++                </p>
++                <div class="flex flex-wrap items-center gap-2 mt-3">
++                    <label for="osd-page-copy-profile">{{ $t("osdPagesCopyLegacy") }}</label>
++                    <USelect id="osd-page-copy-profile" v-model="legacy" :items="[1, 2, 3]" :disabled="busy" />
++                    <UButton :disabled="busy" @click="pages.copyLegacy(osd.displayItems, legacy - 1)">{{
++                        $t("osdPagesCopy")
++                    }}</UButton>
++                    <label for="osd-page-copy-source">{{ $t("osdPagesCopyPage") }}</label>
++                    <UInputNumber id="osd-page-copy-source" v-model="source" :min="1" :max="255" :disabled="busy" />
++                    <UButton :disabled="busy || source === pages.page" @click="pages.copyPage(source)">{{
++                        $t("osdPagesCopy")
++                    }}</UButton>
++                </div>
++                <p class="mt-2">{{ $t("osdPagesSaveHint") }}</p>
++            </template>
++        </template>
++    </UiBox>
++</template>
++
++<script setup lang="ts">
++import { computed, ref } from "vue";
++import { useOsdPagesStore } from "@/stores/osdPages";
++import { useOsdStore } from "@/stores/osd";
++import { i18n } from "@/js/localization";
++import UiBox from "@/components/elements/UiBox.vue";
++import SettingRow from "@/components/elements/SettingRow.vue";
++const props = defineProps({ disabled: { type: Boolean, default: false } });
++const pages = useOsdPagesStore();
++const osd = useOsdStore();
++const source = ref(1);
++const legacy = ref(1);
++const busy = computed(() => props.disabled || pages.loading);
++const pulse = computed(() => Math.round(1000 + ((pages.page - 1) * 1000) / 254));
++const auxOptions = computed(() => [
++    { value: 0, label: i18n.getMessage("osdPagesChannelOff") },
++    ...Array.from({ length: pages.maxAux }, (_, i) => ({ value: i + 1, label: `AUX${i + 1}` })),
++]);
++const modeOptions = computed(() => [
++    { value: 1, label: i18n.getMessage("osdPagesAbsolute") },
++    { value: 0, label: i18n.getMessage("osdPagesStep") },
++]);
++</script>
+diff --git a/src/components/tabs/osd/osd.js b/src/components/tabs/osd/osd.js
+index 19e5997..d6338ca 100644
+--- a/src/components/tabs/osd/osd.js
++++ b/src/components/tabs/osd/osd.js
+@@ -261,9 +261,10 @@ OSD.drawStickOverlayPreview = function () {
+     return stickOverlay;
+ };
+ 
+-OSD.drawCameraFramePreview = function () {
+-    const FRAME_WIDTH = OSD.data.parameters.cameraFrameWidth;
+-    const FRAME_HEIGHT = OSD.data.parameters.cameraFrameHeight;
++OSD.drawCameraFramePreview = function (data = OSD.data) {
++    const parameters = data.parameters;
++    const FRAME_WIDTH = parameters.cameraFrameWidth;
++    const FRAME_HEIGHT = parameters.cameraFrameHeight;
+ 
+     const cameraFrame = [];
+ 
+diff --git a/src/composables/useOsdPreview.js b/src/composables/useOsdPreview.js
+index e1cc7fc..1b2641a 100644
+--- a/src/composables/useOsdPreview.js
++++ b/src/composables/useOsdPreview.js
+@@ -1,4 +1,5 @@
+ import { ref, computed, watch } from "vue";
++import { useOsdPagesStore } from "@/stores/osdPages";
+ import { useOsdStore } from "@/stores/osd";
+ import { FONT } from "@/js/utils/osdFont";
+ 
+@@ -153,18 +154,19 @@ function drawFieldPreview(buffer, field, displaySize, selectedPosition) {
+ 
+ export function useOsdPreview() {
+     const store = useOsdStore();
++    const pages = useOsdPagesStore();
+     const previewBuffer = ref([]);
+ 
+     // Main function to compute the preview buffer
+     function updatePreviewBuffer() {
+         const displaySize = store.displaySize;
+         const currentProfile = store.currentPreviewProfile;
+-        const displayItems = store.displayItems;
++        const displayItems = store.previewDisplayItems;
+         const newBuffer = createEmptyPreviewBuffer(displaySize);
+ 
+         // Iterate over all display items
+         for (const field of displayItems) {
+-            if (!field.isVisible?.[currentProfile]) {
++            if (!(pages.editing ? pages.isVisible(field.index) : field.isVisible?.[currentProfile])) {
+                 continue;
+             }
+             if (!field.preview) {
+@@ -172,7 +174,11 @@ export function useOsdPreview() {
+             }
+ 
+             const selectedPosition = normalizeSelectedPosition(field.position, displaySize.total);
+-            drawFieldPreview(newBuffer, field, displaySize, selectedPosition);
++            const previewField =
++                pages.editing && field.name === "OSD_PROFILE_NAME"
++                    ? { ...field, preview: `PAGE_${pages.page}` }
++                    : field;
++            drawFieldPreview(newBuffer, previewField, displaySize, selectedPosition);
+         }
+ 
+         previewBuffer.value = newBuffer;
+@@ -203,10 +209,13 @@ export function useOsdPreview() {
+     // mutations, so we only need to react to reference replacements (e.g. full reload).
+     watch(
+         [
+-            () => store.displayItems,
++            () => store.previewDisplayItems,
+             () => store.currentPreviewProfile,
+             () => store.displaySize.total,
+             () => store.displaySize.x,
++            () => pages.editing,
++            () => JSON.stringify(pages.draft),
++            () => pages.page,
+         ],
+         () => {
+             updatePreviewBuffer();
+diff --git a/src/js/msp/MSPCodes.js b/src/js/msp/MSPCodes.js
+index 66ce82f..fe5ef84 100644
+--- a/src/js/msp/MSPCodes.js
++++ b/src/js/msp/MSPCodes.js
+@@ -187,6 +187,12 @@ const MSPCodes = {
+     MSP2_COMMON_SET_SERIAL_CONFIG: 0x100a,
+ 
+     // MSPv2 Betaflight specific
++    MSP2_OSD_PAGE_FRAME: 0x3f04,
++    MSP2_SET_OSD_PAGE_FRAME: 0x3f05,
++    MSP2_OSD_PAGES_INFO: 0x3f00,
++    MSP2_OSD_PAGE: 0x3f01,
++    MSP2_SET_OSD_PAGE: 0x3f02,
++    MSP2_SET_OSD_PAGES_CONFIG: 0x3f03,
+     MSP2_BETAFLIGHT_BIND: 0x3000,
+     MSP2_MOTOR_OUTPUT_REORDERING: 0x3001,
+     MSP2_SET_MOTOR_OUTPUT_REORDERING: 0x3002,
+diff --git a/src/js/msp/MSPHelper.js b/src/js/msp/MSPHelper.js
+index d464cfd..b918ba4 100644
+--- a/src/js/msp/MSPHelper.js
++++ b/src/js/msp/MSPHelper.js
+@@ -219,6 +219,14 @@ MspHelper.prototype.process_data = function (dataHandler) {
+     if (!crcError) {
+         if (!dataHandler.unsupported) {
+             switch (code) {
++                case MSPCodes.MSP2_OSD_PAGE_FRAME:
++                case MSPCodes.MSP2_SET_OSD_PAGE_FRAME:
++                case MSPCodes.MSP2_OSD_PAGES_INFO:
++                case MSPCodes.MSP2_OSD_PAGE:
++                case MSPCodes.MSP2_SET_OSD_PAGE:
++                case MSPCodes.MSP2_SET_OSD_PAGES_CONFIG:
++                    // The extended-page store validates and decodes these versioned replies.
++                    break;
+                 case MSPCodes.MSP_STATUS:
+                     FC.CONFIG.cycleTime = data.readU16();
+                     FC.CONFIG.i2cError = data.readU16();
+@@ -2911,3 +2919,82 @@ let mspHelper;
+ window.mspHelper = mspHelper = new MspHelper();
+ export { mspHelper };
+ export default MspHelper;
++
++/** Decode the private OSD-pages capability response without changing its read cursor. */
++export function decodeOsdPagesInfo(reply) {
++    const d = reply?.data;
++    if (
++        !(d instanceof DataView) ||
++        d.byteLength !== 12 ||
++        d.getUint8(0) !== 79 ||
++        d.getUint8(1) !== 80 ||
++        d.getUint8(2) !== 1 ||
++        d.getUint8(3) !== 255
++    ) {
++        throw new Error("Unsupported extended OSD page protocol");
++    }
++    const info = {
++        count: d.getUint16(4, true),
++        selected: d.getUint8(6),
++        aux: d.getUint8(7),
++        mode: d.getUint8(8),
++        cycle: d.getUint8(9),
++        current: d.getUint8(10),
++        maxAux: d.getUint8(11),
++    };
++    if (info.count < 1 || info.count > 255 || info.mode > 1 || !info.cycle || info.aux > info.maxAux) {
++        throw new Error("Invalid extended OSD page capabilities");
++    }
++    return info;
++}
++
++/** Decode a page; reject truncation and mismatched requests instead of showing a blank layout. */
++export function decodeOsdPage(reply, page, count) {
++    const d = reply?.data;
++    if (
++        !(d instanceof DataView) ||
++        d.byteLength !== 4 + Math.ceil(count / 8) ||
++        d.getUint8(0) !== page ||
++        d.getUint16(2, true) !== count ||
++        d.getUint8(1) > 1
++    ) {
++        throw new Error("Invalid OSD page response");
++    }
++    return {
++        configured: Boolean(d.getUint8(1)),
++        visible: Array.from({ length: count }, (_, i) => Boolean(d.getUint8(4 + (i >> 3)) & (1 << (i % 8)))),
++    };
++}
++
++/** Encode one page's visibility independently of the legacy three-profile position bits. */
++export function encodeOsdPage(page, visible) {
++    if (!Number.isInteger(page) || page < 1 || page > 255 || !visible.length || visible.length > 255) {
++        throw new Error("Invalid OSD page");
++    }
++    const bytes = new Array(3 + Math.ceil(visible.length / 8)).fill(0);
++    bytes[0] = page;
++    bytes[1] = visible.length & 255;
++    bytes[2] = visible.length >> 8;
++    visible.forEach((enabled, i) => {
++        if (enabled) bytes[3 + (i >> 3)] |= 1 << (i % 8);
++    });
++    return bytes;
++}
++
++/** Decode independent rectangle geometry, including inherited legacy coordinates. */
++export function decodeOsdPageFrame(reply, page) {
++    const d = reply?.data;
++    if (
++        !(d instanceof DataView) ||
++        d.byteLength !== 6 ||
++        d.getUint8(0) !== page ||
++        d.getUint8(1) > 1 ||
++        d.getUint8(4) < 2 ||
++        d.getUint8(4) > 30 ||
++        d.getUint8(5) < 2 ||
++        d.getUint8(5) > 16
++    ) {
++        throw new Error("Invalid OSD rectangle response");
++    }
++    return { x: d.getUint8(2), y: d.getUint8(3), width: d.getUint8(4), height: d.getUint8(5) };
++}
+diff --git a/src/stores/osd.js b/src/stores/osd.js
+index 724646b..006f824 100644
+--- a/src/stores/osd.js
++++ b/src/stores/osd.js
+@@ -9,6 +9,7 @@ import semver from "semver";
+ import { useFlightControllerStore } from "./fc";
+ import CONFIGURATOR, { API_VERSION_1_45, API_VERSION_1_46, API_VERSION_1_47 } from "../js/data_storage";
+ import { bit_set } from "../js/bit";
++import { useOsdPagesStore } from "./osdPages";
+ import { useDirtyState } from "../composables/useDirtyState";
+ 
+ function encodeStatisticsPayload(statItem, isVirtualMode, virtualMode) {
+@@ -68,6 +69,7 @@ async function ensureDefaultFontLoaded() {
+ }
+ 
+ export const useOsdStore = defineStore("osd", () => {
++    const pagesStore = useOsdPagesStore();
+     // Core OSD data state
+     const videoSystem = ref(null);
+     const unitMode = ref(null);
+@@ -81,6 +83,35 @@ export const useOsdStore = defineStore("osd", () => {
+         selected: 0,
+     });
+ 
++    const pageFrameEditing = computed(() => pagesStore.editing && pagesStore.frameSupported);
++    const cameraFrame = computed(() => {
++        if (pageFrameEditing.value && pagesStore.frame) return pagesStore.frame;
++        const field = displayItems.value.find((item) => item.name === "OSD_CAMERA_FRAME");
++        const position = Math.max(0, field?.position || 0);
++        return {
++            x: position % displaySize.x,
++            y: Math.floor(position / displaySize.x),
++            width: parameters.cameraFrameWidth,
++            height: parameters.cameraFrameHeight,
++        };
++    });
++    const previewDisplayItems = computed(() =>
++        displayItems.value.map((field) => {
++            if (!pageFrameEditing.value || !pagesStore.frame || field.name !== "OSD_CAMERA_FRAME") return field;
++            const geometry = pagesStore.frame;
++            return {
++                ...field,
++                position: geometry.y * displaySize.x + geometry.x,
++                preview: OSD.drawCameraFramePreview({
++                    parameters: {
++                        cameraFrameWidth: geometry.width,
++                        cameraFrameHeight: geometry.height,
++                    },
++                }),
++            };
++        }),
++    );
++
+     // OSD state flags
+     const state = reactive({
+         haveSomeOsd: false,
+@@ -187,6 +218,40 @@ export const useOsdStore = defineStore("osd", () => {
+         }
+     }
+ 
++    /** Resize the analog camera frame and keep its anchor inside the visible canvas. */
++    function setCameraFrameSize(width, height) {
++        if (!Number.isFinite(width) || !Number.isFinite(height)) return;
++        if (pageFrameEditing.value) {
++            pagesStore.setFrame({ ...cameraFrame.value, width, height }, displaySize.x, displaySize.y);
++            return;
++        }
++        parameters.cameraFrameWidth = Math.max(2, Math.min(Math.round(width), 30, displaySize.x));
++        parameters.cameraFrameHeight = Math.max(2, Math.min(Math.round(height), 16, displaySize.y));
++        const field = displayItems.value.find((item) => item.name === "OSD_CAMERA_FRAME");
++        if (field) {
++            field.preview = OSD.drawCameraFramePreview({ parameters });
++            const position = Math.max(0, field.position);
++            const x = Math.min(position % displaySize.x, displaySize.x - parameters.cameraFrameWidth);
++            const y = Math.min(Math.floor(position / displaySize.x), displaySize.y - parameters.cameraFrameHeight);
++            field.position = y * displaySize.x + x;
++        }
++    }
++
++    /** Update the selected rectangle without changing any other page's anchor. */
++    function setCameraFramePosition(x, y) {
++        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
++        if (pageFrameEditing.value) {
++            pagesStore.setFrame({ ...cameraFrame.value, x, y }, displaySize.x, displaySize.y);
++        } else {
++            const field = displayItems.value.find((item) => item.name === "OSD_CAMERA_FRAME");
++            if (field) {
++                field.position =
++                    Math.max(0, Math.min(Math.round(y), displaySize.y - cameraFrame.value.height)) * displaySize.x +
++                    Math.max(0, Math.min(Math.round(x), displaySize.x - cameraFrame.value.width));
++            }
++        }
++    }
++
+     // Sync state to legacy OSD.data object for compatibility
+     function syncToLegacy() {
+         OSD.data.video_system = videoSystem.value;
+@@ -241,6 +306,8 @@ export const useOsdStore = defineStore("osd", () => {
+             const info = await fetchOsdInfo(fcStore);
+             await decodeOsdData(info);
+             syncStoreFromDecodedOsdData();
++            if (CONFIGURATOR.virtualMode) pagesStore.reset();
++            else await pagesStore.initialize();
+             await ensureDefaultFontLoaded();
+             captureSnapshot();
+         } catch (e) {
+@@ -379,7 +446,10 @@ export const useOsdStore = defineStore("osd", () => {
+             );
+         }
+ 
+-        await MSP.promise(MSPCodes.MSP_EEPROM_WRITE);
++        const pageSnapshot = await pagesStore.writePending();
++        const reply = await MSP.promise(MSPCodes.MSP_EEPROM_WRITE);
++        if (reply?.unsupported) throw new Error("The FC rejected saving OSD settings");
++        pagesStore.markSaved(pageSnapshot);
+         captureSnapshot(savedSnapshot);
+     };
+ 
+@@ -402,13 +472,18 @@ export const useOsdStore = defineStore("osd", () => {
+         numberOfProfiles,
+         currentPreviewProfile,
+         isSupported,
+-        dirty,
++        dirty: computed(() => dirty.value || pagesStore.dirty),
+ 
+         // Actions
+         initData,
+         updateDisplaySize,
+         setSelectedPreviewProfile,
+         updateDisplayItemVisibility,
++        setCameraFrameSize,
++        setCameraFramePosition,
++        cameraFrame,
++        pageFrameEditing,
++        previewDisplayItems,
+         syncToLegacy,
+         fetchOsdConfig,
+         saveAllConfig,
+diff --git a/src/stores/osdPages.ts b/src/stores/osdPages.ts
+new file mode 100644
+index 0000000..1879bac
+--- /dev/null
++++ b/src/stores/osdPages.ts
+@@ -0,0 +1,236 @@
++import { defineStore } from "pinia";
++import { computed, ref } from "vue";
++import MSP from "@/js/msp";
++import MSPCodes from "@/js/msp/MSPCodes";
++import { decodeOsdPage, decodeOsdPagesInfo, encodeOsdPage, decodeOsdPageFrame } from "@/js/msp/MSPHelper";
++
++type Frame = { x: number; y: number; width: number; height: number };
++type Page = { configured: boolean; visible: boolean[] };
++type Config = { selected: number; aux: number; mode: number; cycle: number };
++
++export const useOsdPagesStore = defineStore("osdPages", () => {
++    const supported = ref(false);
++    const frameSupported = ref(false);
++    const frames = ref<Record<number, Frame>>({});
++    const changedFrames = ref(new Set<number>());
++    const frame = computed(() => frames.value[page.value]);
++    const editorEnabled = ref(true);
++    const loading = ref(false);
++    const error = ref("");
++    const page = ref(1);
++    const count = ref(0);
++    const maxAux = ref(0);
++    const current = ref(0);
++    const config = ref<Config>({ selected: 0, aux: 0, mode: 1, cycle: 255 });
++    const savedConfig = ref(JSON.stringify(config.value));
++    const pages = ref<Record<number, Page>>({});
++    const changed = ref(new Set<number>());
++    let generation = 0;
++    let selection = 0;
++    const editing = computed(() => supported.value && editorEnabled.value);
++    const draft = computed(() => pages.value[page.value]);
++    const dirty = computed(
++        () =>
++            supported.value &&
++            (changed.value.size > 0 ||
++                changedFrames.value.size > 0 ||
++                JSON.stringify(config.value) !== savedConfig.value),
++    );
++
++    function reset() {
++        generation++;
++        selection++;
++        supported.value = false;
++        frameSupported.value = false;
++        frames.value = {};
++        changedFrames.value = new Set();
++        loading.value = false;
++        error.value = "";
++        pages.value = {};
++        changed.value = new Set();
++        count.value = 0;
++    }
++    function cancelPending() {
++        generation++;
++        selection++;
++        loading.value = false;
++    }
++    async function request(code: number, bytes?: number[]) {
++        const reply = await MSP.promise(code, bytes);
++        if (reply?.unsupported) throw new Error("The FC rejected the OSD page request");
++        return reply;
++    }
++    async function fetchPage(number: number): Promise<Page> {
++        if (pages.value[number]) return pages.value[number];
++        const epoch = generation;
++        const decoded = decodeOsdPage(await request(MSPCodes.MSP2_OSD_PAGE, [number]), number, count.value);
++        if (epoch !== generation) throw new Error("OSD page request cancelled");
++        if (frameSupported.value) {
++            const geometry = decodeOsdPageFrame(await request(MSPCodes.MSP2_OSD_PAGE_FRAME, [number]), number);
++            if (epoch !== generation) throw new Error("OSD rectangle request cancelled");
++            frames.value[number] = geometry;
++        }
++        pages.value[number] = decoded;
++        return decoded;
++    }
++    async function selectPage(number: number) {
++        if (!Number.isInteger(number) || number < 1 || number > 255) return;
++        page.value = number;
++        const token = ++selection;
++        loading.value = true;
++        error.value = "";
++        try {
++            await fetchPage(number);
++        } catch (e) {
++            if (token === selection) error.value = String(e);
++        } finally {
++            if (token === selection) loading.value = false;
++        }
++    }
++    async function initialize() {
++        reset();
++        const epoch = generation;
++        try {
++            const reply = await MSP.promise(MSPCodes.MSP2_OSD_PAGES_INFO);
++            if (epoch !== generation || !reply || reply.unsupported) return;
++            const info = decodeOsdPagesInfo(reply);
++            count.value = info.count;
++            maxAux.value = info.maxAux;
++            current.value = info.current;
++            config.value = { selected: info.selected, aux: info.aux, mode: info.mode, cycle: info.cycle };
++            savedConfig.value = JSON.stringify(config.value);
++            const rectangle = await MSP.promise(MSPCodes.MSP2_OSD_PAGE_FRAME, [info.selected || 1]);
++            if (epoch !== generation) return;
++            frameSupported.value = Boolean(rectangle && !rectangle.unsupported);
++            if (frameSupported.value) decodeOsdPageFrame(rectangle, info.selected || 1);
++            supported.value = true;
++            editorEnabled.value = true;
++            await selectPage(info.selected || 1);
++        } catch (e) {
++            if (epoch === generation) error.value = String(e);
++        }
++    }
++    function setVisible(item: number, visible: boolean) {
++        if (!draft.value || loading.value || item < 0 || item >= count.value) return;
++        draft.value.visible[item] = visible;
++        draft.value.configured = true;
++        changed.value.add(page.value);
++    }
++    function copyLegacy(items: { index: number; isVisible: boolean[] }[], profile: number) {
++        if (loading.value || profile < 0 || profile > 2) return;
++        const visible = Array<boolean>(count.value).fill(false);
++        items.forEach((item) => {
++            if (item.index < count.value) visible[item.index] = Boolean(item.isVisible[profile]);
++        });
++        pages.value[page.value] = { configured: true, visible };
++        changed.value.add(page.value);
++    }
++    async function copyPage(source: number) {
++        if (!Number.isInteger(source) || source < 1 || source > 255 || loading.value) return;
++        const destination = page.value;
++        const epoch = generation;
++        loading.value = true;
++        error.value = "";
++        try {
++            const value = await fetchPage(source);
++            if (epoch !== generation) return;
++            pages.value[destination] = { configured: true, visible: [...value.visible] };
++            changed.value.add(destination);
++            if (frameSupported.value) {
++                frames.value[destination] = { ...frames.value[source] };
++                changedFrames.value.add(destination);
++            }
++        } catch (e) {
++            error.value = String(e);
++        } finally {
++            if (epoch === generation) loading.value = false;
++        }
++    }
++    function setFrame(value: Frame, cols: number, rows: number) {
++        if (!frameSupported.value || loading.value || !frame.value || !Object.values(value).every(Number.isFinite))
++            return;
++        const width = Math.max(2, Math.min(Math.round(value.width), 30, cols));
++        const height = Math.max(2, Math.min(Math.round(value.height), 16, rows));
++        frames.value[page.value] = {
++            width,
++            height,
++            x: Math.max(0, Math.min(Math.round(value.x), cols - width, 30 - width)),
++            y: Math.max(0, Math.min(Math.round(value.y), rows - height, 16 - height)),
++        };
++        changedFrames.value.add(page.value);
++    }
++    function isVisible(item: number) {
++        return Boolean(draft.value?.visible[item]);
++    }
++    async function writePending() {
++        if (!supported.value) return null;
++        const settings = { ...config.value };
++        if (
++            ![settings.selected, settings.aux, settings.mode, settings.cycle].every(Number.isInteger) ||
++            settings.selected < 0 ||
++            settings.selected > 255 ||
++            settings.aux < 0 ||
++            settings.aux > maxAux.value ||
++            settings.mode < 0 ||
++            settings.mode > 1 ||
++            settings.cycle < 1 ||
++            settings.cycle > 255 ||
++            (settings.mode === 0 && settings.selected > settings.cycle)
++        )
++            throw new Error("Invalid OSD page settings");
++        const frameWrites = [...changedFrames.value].map((number) => ({ number, value: { ...frames.value[number] } }));
++        const written = [...changed.value].map((number) => ({ number, visible: [...pages.value[number].visible] }));
++        for (const value of written)
++            await request(MSPCodes.MSP2_SET_OSD_PAGE, encodeOsdPage(value.number, value.visible));
++        for (const { number, value } of frameWrites) {
++            await request(MSPCodes.MSP2_SET_OSD_PAGE_FRAME, [number, value.x, value.y, value.width, value.height]);
++        }
++        await request(MSPCodes.MSP2_SET_OSD_PAGES_CONFIG, [
++            1,
++            settings.selected,
++            settings.aux,
++            settings.mode,
++            settings.cycle,
++        ]);
++        return { settings, written, frameWrites };
++    }
++    function markSaved(snapshot: Awaited<ReturnType<typeof writePending>>) {
++        if (!snapshot) return;
++        savedConfig.value = JSON.stringify(snapshot.settings);
++        snapshot.frameWrites.forEach(({ number, value }) => {
++            if (JSON.stringify(frames.value[number]) === JSON.stringify(value)) changedFrames.value.delete(number);
++        });
++        snapshot.written.forEach(({ number, visible }) => {
++            if (JSON.stringify(pages.value[number]?.visible) === JSON.stringify(visible)) changed.value.delete(number);
++        });
++    }
++    return {
++        supported,
++        frameSupported,
++        frames,
++        frame,
++        setFrame,
++        editorEnabled,
++        editing,
++        loading,
++        error,
++        page,
++        count,
++        maxAux,
++        current,
++        config,
++        pages,
++        draft,
++        dirty,
++        initialize,
++        reset,
++        cancelPending,
++        selectPage,
++        setVisible,
++        copyLegacy,
++        copyPage,
++        isVisible,
++        writePending,
++        markSaved,
++    };
++});
+diff --git a/test/js/stores/osdFrame.test.ts b/test/js/stores/osdFrame.test.ts
+new file mode 100644
+index 0000000..b7b6efa
+--- /dev/null
++++ b/test/js/stores/osdFrame.test.ts
+@@ -0,0 +1,37 @@
++import { beforeEach, describe, expect, it } from "vitest";
++import { createPinia, setActivePinia } from "pinia";
++import { useOsdStore } from "../../../src/stores/osd";
++
++beforeEach(() => setActivePinia(createPinia()));
++describe("Camera frame size controls", () => {
++    it("updates the outline and keeps an enlarged rectangle inside NTSC", () => {
++        const store = useOsdStore();
++        store.displaySize.x = 30;
++        store.displaySize.y = 13;
++        store.displaySize.total = 390;
++        store.displayItems = [
++            { name: "OSD_CAMERA_FRAME", index: 57, position: 388, isVisible: [true, false, false], preview: [] },
++        ];
++        store.setCameraFrameSize(20, 8);
++        expect(store.parameters.cameraFrameWidth).toBe(20);
++        expect(store.parameters.cameraFrameHeight).toBe(8);
++        const frame = store.displayItems[0];
++        expect(frame.position).toBe(160);
++        expect(frame.preview).toHaveLength(52);
++        expect(Math.max(...frame.preview.map((cell) => cell.x))).toBe(19);
++        expect(Math.max(...frame.preview.map((cell) => cell.y))).toBe(7);
++        expect(frame.isVisible).toEqual([true, false, false]);
++    });
++    it("clamps dimensions and ignores transient empty input", () => {
++        const store = useOsdStore();
++        store.displaySize.y = 13;
++        store.setCameraFrameSize(100, 100);
++        expect(store.parameters.cameraFrameWidth).toBe(30);
++        expect(store.parameters.cameraFrameHeight).toBe(13);
++        store.setCameraFrameSize(undefined, 8);
++        expect(store.parameters.cameraFrameHeight).toBe(13);
++        store.setCameraFrameSize(-5, 1);
++        expect(store.parameters.cameraFrameWidth).toBe(2);
++        expect(store.parameters.cameraFrameHeight).toBe(2);
++    });
++});
+diff --git a/test/js/stores/osdPages.test.ts b/test/js/stores/osdPages.test.ts
+new file mode 100644
+index 0000000..32f70ba
+--- /dev/null
++++ b/test/js/stores/osdPages.test.ts
+@@ -0,0 +1,113 @@
++import { beforeEach, describe, expect, it, vi } from "vitest";
++import { createPinia, setActivePinia } from "pinia";
++import MSP from "../../../src/js/msp";
++import Codes from "../../../src/js/msp/MSPCodes";
++import { useOsdPagesStore } from "../../../src/stores/osdPages";
++import { useOsdStore } from "../../../src/stores/osd";
++import { decodeOsdPage, encodeOsdPage } from "../../../src/js/msp/MSPHelper";
++
++vi.mock("../../../src/js/msp", () => ({ default: { promise: vi.fn() } }));
++const reply = (bytes: number[]) => ({ data: new DataView(Uint8Array.from(bytes).buffer) });
++const info = () => reply([79, 80, 1, 255, 89, 0, 1, 5, 1, 255, 1, 14]);
++const readPage = (n: number) => reply([n, 0, 89, 0, ...Array(12).fill(0)]);
++beforeEach(() => {
++    setActivePinia(createPinia());
++    vi.mocked(MSP.promise).mockReset();
++    vi.mocked(MSP.promise).mockImplementation(async (code, bytes) => {
++        if (code === Codes.MSP2_OSD_PAGES_INFO) return info();
++        if (code === Codes.MSP2_OSD_PAGE) return readPage(bytes[0]);
++        if (code === Codes.MSP2_OSD_PAGE_FRAME) return { unsupported: true };
++        return reply([]);
++    });
++});
++describe("Extended OSD page editing", () => {
++    it("edits and saves separate rectangles without changing the legacy frame", async () => {
++        const original = vi.mocked(MSP.promise).getMockImplementation();
++        vi.mocked(MSP.promise).mockImplementation(async (code, bytes) => {
++            if (code === Codes.MSP2_OSD_PAGE_FRAME) return reply([bytes[0],0,1,1,20,8]);
++            return original(code, bytes);
++        });
++        const pages = useOsdPagesStore();
++        const osd = useOsdStore();
++        osd.displaySize.y = 13;
++        osd.displayItems = [{ name: "OSD_CAMERA_FRAME", index: 57, position: 31,
++            preview: [], isVisible: [true,false,false] }];
++        await pages.initialize();
++        expect(pages.frameSupported).toBe(true);
++        await pages.selectPage(150);
++        osd.setCameraFrameSize(12,5);
++        osd.setCameraFramePosition(8,3);
++        await pages.selectPage(255);
++        osd.setCameraFrameSize(4,4);
++        osd.setCameraFramePosition(22,7);
++        await pages.selectPage(150);
++        expect(osd.cameraFrame).toEqual({ x:8,y:3,width:12,height:5 });
++        expect(osd.previewDisplayItems[0].position).toBe(98);
++        expect(osd.displayItems[0].position).toBe(31);
++        expect(osd.parameters.cameraFrameWidth).toBe(24);
++        expect(pages.dirty).toBe(true);
++        const snapshot = await pages.writePending();
++        const writes = vi.mocked(MSP.promise).mock.calls.filter(([c]) => c === Codes.MSP2_SET_OSD_PAGE_FRAME);
++        expect(writes.map(([,b]) => b)).toEqual([[150,8,3,12,5],[255,22,7,4,4]]);
++        pages.markSaved(snapshot);
++        expect(pages.dirty).toBe(false);
++        await pages.copyPage(255);
++        expect(osd.cameraFrame).toEqual({ x:22,y:7,width:4,height:4 });
++        expect(pages.frames[255]).toEqual({ x:22,y:7,width:4,height:4 });
++        osd.setCameraFramePosition(0,0);
++        expect(pages.frames[255].x).toBe(22);
++    });
++    it("retains separate drafts for pages 1, 150 and 255 until persistence is acknowledged", async () => {
++        const store = useOsdPagesStore();
++        await store.initialize();
++        for (const page of [1, 150, 255]) {
++            await store.selectPage(page);
++            store.setVisible(page % 89, true);
++        }
++        await store.selectPage(1);
++        expect(store.isVisible(1)).toBe(true);
++        const snapshot = await store.writePending();
++        expect(store.dirty).toBe(true);
++        const writes = vi.mocked(MSP.promise).mock.calls.filter(([code]) => code === Codes.MSP2_SET_OSD_PAGE);
++        expect(writes.map(([, bytes]) => bytes[0])).toEqual([1, 150, 255]);
++        store.markSaved(snapshot);
++        expect(store.dirty).toBe(false);
++    });
++    it("keeps edits after a rejected write", async () => {
++        const store = useOsdPagesStore();
++        await store.initialize();
++        await store.selectPage(255);
++        store.setVisible(88, true);
++        vi.mocked(MSP.promise).mockResolvedValue({ unsupported: true });
++        await expect(store.writePending()).rejects.toThrow();
++        expect(store.dirty).toBe(true);
++        expect(store.isVisible(88)).toBe(true);
++    });
++    it("leaves stock firmware on its existing profiles", async () => {
++        vi.mocked(MSP.promise).mockResolvedValue({ unsupported: true });
++        const store = useOsdPagesStore();
++        await store.initialize();
++        expect(store.supported).toBe(false);
++        expect(store.editing).toBe(false);
++        expect(await store.writePending()).toBeNull();
++    });
++    it("does not mark a subsequent edit saved with an earlier snapshot", async () => {
++        const store = useOsdPagesStore();
++        await store.initialize();
++        store.setVisible(0, true);
++        const snapshot = await store.writePending();
++        store.setVisible(1, true);
++        store.markSaved(snapshot);
++        expect(store.dirty).toBe(true);
++    });
++    it("packs every field independently of page number and rejects corrupt replies", () => {
++        for (const page of [1, 32, 33, 150, 255]) {
++            const visible = Array.from({ length: 89 }, (_, i) => i % 3 === 1 || i === 88);
++            const packed = encodeOsdPage(page, visible);
++            expect(decodeOsdPage(reply([page, 1, ...packed.slice(1)]), page, 89).visible).toEqual(visible);
++        }
++        expect(() => decodeOsdPage(readPage(1), 255, 89)).toThrow();
++        expect(() => decodeOsdPage(reply([255, 1, 89, 0]), 255, 89)).toThrow();
++        expect(() => encodeOsdPage(256, [true])).toThrow();
++    });
++});
+diff --git a/vite.config.js b/vite.config.js
+index 5bfad6d..64a53c5 100644
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -160,7 +160,7 @@ export default defineConfig({
+         },
+     },
+     test: {
+-        include: ["test/**/*.test.{js,mjs,cjs}"],
++        include: ["test/**/*.test.{js,mjs,cjs,ts}"],
+         environment: "jsdom",
+         setupFiles: ["test/setup.js"],
+         root: ".",

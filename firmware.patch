@@ -1,0 +1,973 @@
+diff --git a/src/main/cli/cli.c b/src/main/cli/cli.c
+index a42aa16..00c543f 100644
+--- a/src/main/cli/cli.c
++++ b/src/main/cli/cli.c
+@@ -7962,6 +7962,110 @@ RAM_CODE static void cliDshotTelemetryInfo(const char *cmdName, char *cmdline)
+ 
+ #endif
+ 
++#if defined(USE_OSD) && defined(USE_OSD_PROFILES)
++static void printOsdPages(dumpFlags_t dumpMask, const osdPageMasks_t *config, const osdPageFrames_t *frames)
++{
++    cliPrintHashLine("custom OSD page masks and rectangles");
++    for (unsigned page = 1; page <= OSD_PAGE_COUNT; page++) {
++        const osdPageFrame_t *f = &frames->frame[page - 1];
++        cliDumpPrintLinef(dumpMask, !f->width, "osdpage frame %u %u %u %u %u", page, f->x, f->y, f->width, f->height);
++    }
++    for (unsigned word = 0; word < OSD_PAGE_WORDS; word++) {
++        cliDumpPrintLinef(dumpMask, config->configured[word] == 0,
++            "osdpage initialized %u %u", word, (unsigned)config->configured[word]);
++    }
++    for (unsigned item = 0; item < OSD_ITEM_COUNT; item++) {
++        for (unsigned word = 0; word < OSD_PAGE_WORDS; word++) {
++            const uint32_t value = config->visible[item][word];
++            const bool equalsDefault = value == osdPageMasks()->visible[item][word];
++            cliDumpPrintLinef(dumpMask, equalsDefault, "osdpage mask %u %u %u", item, word, (unsigned)value);
++        }
++    }
++}
++
++// Decimal-only, bounded parsing; reject missing/extra tokens and overflow.
++static bool osdPageParseArgs(char *text, unsigned *args, unsigned count)
++{
++    for (unsigned i = 0; i < count; i++) {
++        while (*text == ' ') { text++; }
++        if (*text < '0' || *text > '9') { return false; }
++        uint32_t value = 0;
++        while (*text >= '0' && *text <= '9') {
++            const unsigned digit = *text++ - '0';
++            if (value > (UINT32_MAX - digit) / 10) { return false; }
++            value = value * 10 + digit;
++        }
++        if (*text && *text != ' ') { return false; }
++        args[i] = value;
++    }
++    while (*text == ' ') { text++; }
++    return !*text;
++}
++
++static void cliOsdPage(const char *cmdName, char *cmdline)
++{
++    unsigned args[5];
++    char *rest;
++    if (isEmpty(cmdline)) {
++        for (unsigned page = 1; page <= OSD_PAGE_COUNT; page++) {
++            const osdPageFrame_t *f = &osdPageFrames()->frame[page - 1];
++            cliPrintLinef("osdpage frame %u %u %u %u %u", page, f->x, f->y, f->width, f->height);
++        }
++        for (unsigned word = 0; word < OSD_PAGE_WORDS; word++) {
++            cliPrintLinef("osdpage initialized %u %u", word, (unsigned)osdPageMasks()->configured[word]);
++        }
++        // A complete, replayable backup, including zero masks.
++        for (unsigned item = 0; item < OSD_ITEM_COUNT; item++) {
++            for (unsigned word = 0; word < OSD_PAGE_WORDS; word++) {
++                cliPrintLinef("osdpage mask %u %u %u", item, word,
++                    (unsigned)osdPageMasks()->visible[item][word]);
++            }
++        }
++        return;
++    }
++    if ((rest = checkCommand(cmdline, "frame"))) {
++        if (!osdPageParseArgs(rest, args, 5) || !args[0] || args[0] > 255
++            || args[1] > 255 || args[2] > 255 || args[3] > 255 || args[4] > 255
++            || !osdSetPageFrame(args[0], (osdPageFrame_t){ args[1], args[2], args[3], args[4] })) {
++            cliShowParseError(cmdName); return;
++        }
++    } else if ((rest = checkCommand(cmdline, "copy"))) {
++        if (!osdPageParseArgs(rest, args, 2) || args[0] < 1 || args[0] > OSD_PAGE_COUNT
++            || args[1] < 1 || args[1] > OSD_PROFILE_COUNT) {
++            cliShowParseError(cmdName); return;
++        }
++        osdPageMarkConfigured(args[0]);
++        for (unsigned item = 0; item < OSD_ITEM_COUNT; item++) {
++            osdPageMaskSet(osdPageMasksMutable()->visible[item], args[0],
++                VISIBLE_IN_OSD_PROFILE(osdElementConfig()->item_pos[item], args[1]));
++        }
++    } else if ((rest = checkCommand(cmdline, "set"))) {
++        if (!osdPageParseArgs(rest, args, 3) || args[0] < 1 || args[0] > OSD_PAGE_COUNT
++            || args[1] >= OSD_ITEM_COUNT || args[2] > 1) {
++            cliShowParseError(cmdName); return;
++        }
++        osdPageMarkConfigured(args[0]);
++        osdPageMaskSet(osdPageMasksMutable()->visible[args[1]], args[0], args[2]);
++    } else if ((rest = checkCommand(cmdline, "initialized"))) {
++        if (!osdPageParseArgs(rest, args, 2) || args[0] >= OSD_PAGE_WORDS
++            || (args[0] == OSD_PAGE_WORDS - 1 && (args[1] & UINT32_C(0x80000000)))) {
++            cliShowParseError(cmdName); return;
++        }
++        osdPageMasksMutable()->configured[args[0]] = args[1];
++    } else if ((rest = checkCommand(cmdline, "mask"))) {
++        if (!osdPageParseArgs(rest, args, 3) || args[0] >= OSD_ITEM_COUNT || args[1] >= OSD_PAGE_WORDS
++            || (args[1] == OSD_PAGE_WORDS - 1 && (args[2] & UINT32_C(0x80000000)))) {
++            cliShowParseError(cmdName); return;
++        }
++        osdPageMasksMutable()->visible[args[0]][args[1]] = args[2];
++    } else {
++        cliShowParseError(cmdName); return;
++    }
++    osdPageRequestRefresh();
++    cliPrintLine("OSD page updated; save to persist");
++}
++#endif
++
+ static void printConfig(const char *cmdName, char *cmdline, bool doDiff)
+ {
+     dumpFlags_t dumpMask = DUMP_MASTER;
+@@ -8090,6 +8194,9 @@ static void printConfig(const char *cmdName, char *cmdline, bool doDiff)
+             printAux(dumpMask, modeActivationConditions_CopyArray, modeActivationConditions(0), "aux");
+ 
+             printAdjustmentRange(dumpMask, adjustmentRanges_CopyArray, adjustmentRanges(0), "adjrange");
++#if defined(USE_OSD) && defined(USE_OSD_PROFILES)
++            printOsdPages(dumpMask, &osdPageMasks_Copy, &osdPageFrames_Copy);
++#endif
+ 
+             printRxRange(dumpMask, rxChannelRangeConfigs_CopyArray, rxChannelRangeConfigs(0), "rxrange");
+ 
+@@ -8365,6 +8472,9 @@ const clicmd_t cmdTable[] = {
+ #endif
+ #endif
+     CLI_COMMAND_DEF("options", "show build options", NULL, cliOptions),
++#if defined(USE_OSD) && defined(USE_OSD_PROFILES)
++    CLI_COMMAND_DEF("osdpage", "configure 255 custom OSD pages", "copy <page> <profile 1-3> | set <page> <item> <0|1> | mask <item> <word> <value> | initialized <word> <value>", cliOsdPage),
++#endif
+ #ifndef MINIMAL_CLI
+     CLI_COMMAND_DEF("play_sound", NULL, "[<index>]", cliPlaySound),
+ #endif
+diff --git a/src/main/cli/settings.c b/src/main/cli/settings.c
+index 489d254..9a39cc2 100644
+--- a/src/main/cli/settings.c
++++ b/src/main/cli/settings.c
+@@ -1670,6 +1670,10 @@ const clivalue_t valueTable[] = {
+     { "osd_stat_bitmask",     VAR_UINT32 | MASTER_VALUE, .config.u32Max = UINT32_MAX, PG_OSD_CONFIG, offsetof(osdConfig_t, enabled_stats)},
+ 
+ #ifdef USE_OSD_PROFILES
++    { "osd_page", VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_PAGE_COUNT }, PG_OSD_PAGE_CONFIG, offsetof(osdPageConfig_t, selected) },
++    { "osd_page_mode", VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, 1 }, PG_OSD_PAGE_CONFIG, offsetof(osdPageConfig_t, mode) },
++    { "osd_page_count", VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 1, OSD_PAGE_COUNT }, PG_OSD_PAGE_CONFIG, offsetof(osdPageConfig_t, count) },
++    { "osd_page_aux", VAR_UINT8 | MASTER_VALUE, .config.minmaxUnsigned = { 0, MAX_AUX_CHANNEL_COUNT }, PG_OSD_PAGE_CONFIG, offsetof(osdPageConfig_t, aux) },
+     { "osd_profile",                VAR_UINT8  | MASTER_VALUE, .config.minmaxUnsigned = { 1, OSD_PROFILE_COUNT }, PG_OSD_CONFIG, offsetof(osdConfig_t, osdProfileIndex) },
+     { "osd_profile_1_name",         VAR_UINT8  | MASTER_VALUE | MODE_STRING, .config.string = { 1, OSD_PROFILE_NAME_LENGTH, STRING_FLAGS_NONE }, PG_OSD_CONFIG, offsetof(osdConfig_t, profile[0]) },
+     { "osd_profile_2_name",         VAR_UINT8  | MASTER_VALUE | MODE_STRING, .config.string = { 1, OSD_PROFILE_NAME_LENGTH, STRING_FLAGS_NONE }, PG_OSD_CONFIG, offsetof(osdConfig_t, profile[1]) },
+diff --git a/src/main/msp/msp.c b/src/main/msp/msp.c
+index 61d49bf..b353437 100644
+--- a/src/main/msp/msp.c
++++ b/src/main/msp/msp.c
+@@ -1375,6 +1375,18 @@ case MSP_NAME:
+ #endif
+ 
+ #ifdef USE_OSD
++#ifdef USE_OSD_PROFILES
++    case MSP2_OSD_PAGES_INFO:
++        sbufWriteU8(dst, 'O'); sbufWriteU8(dst, 'P'); sbufWriteU8(dst, 1);
++        sbufWriteU8(dst, OSD_PAGE_COUNT); sbufWriteU16(dst, OSD_ITEM_COUNT);
++        sbufWriteU8(dst, osdPageConfig()->selected);
++        sbufWriteU8(dst, osdPageConfig()->aux);
++        sbufWriteU8(dst, osdPageConfig()->mode);
++        sbufWriteU8(dst, osdPageConfig()->count);
++        sbufWriteU8(dst, osdGetCurrentPage());
++        sbufWriteU8(dst, MAX_AUX_CHANNEL_COUNT);
++        break;
++#endif
+     case MSP2_GET_OSD_WARNINGS: {
+         bool isBlinking;
+         uint8_t displayAttr;
+@@ -2435,6 +2447,33 @@ RAM_CODE static mspResult_e mspFcProcessOutCommandWithArg(mspDescriptor_t srcDes
+ {
+ 
+     switch (cmdMSP) {
++#if defined(USE_OSD) && defined(USE_OSD_PROFILES)
++    case MSP2_OSD_PAGE_FRAME: {
++        if (sbufBytesRemaining(src) != 1) { return MSP_RESULT_ERROR; }
++        const uint8_t page = sbufReadU8(src);
++        if (!page) { return MSP_RESULT_ERROR; }
++        const osdPageFrame_t frame = osdGetPageFrame(page);
++        sbufWriteU8(dst, page); sbufWriteU8(dst, osdPageFrames()->frame[page - 1].width != 0);
++        sbufWriteU8(dst, frame.x); sbufWriteU8(dst, frame.y);
++        sbufWriteU8(dst, frame.width); sbufWriteU8(dst, frame.height);
++        break;
++    }
++    case MSP2_OSD_PAGE: {
++        if (sbufBytesRemaining(src) != 1) { return MSP_RESULT_ERROR; }
++        const uint8_t page = sbufReadU8(src);
++        if (!page) { return MSP_RESULT_ERROR; }
++        sbufWriteU8(dst, page); sbufWriteU8(dst, osdPageIsConfigured(page));
++        sbufWriteU16(dst, OSD_ITEM_COUNT);
++        for (unsigned start = 0; start < OSD_ITEM_COUNT; start += 8) {
++            uint8_t bits = 0;
++            for (unsigned bit = 0; bit < 8 && start + bit < OSD_ITEM_COUNT; bit++) {
++                if (osdPageItemVisible(start + bit, page)) { bits |= 1 << bit; }
++            }
++            sbufWriteU8(dst, bits);
++        }
++        break;
++    }
++#endif
+     case MSP_BOXNAMES:
+         {
+             const int page = sbufBytesRemaining(src) ? sbufReadU8(src) : 0;
+@@ -2878,6 +2917,42 @@ RAM_CODE static mspResult_e mspProcessInCommand(mspDescriptor_t srcDesc, int16_t
+     uint8_t value;
+     const unsigned int dataSize = sbufBytesRemaining(src);
+     switch (cmdMSP) {
++#if defined(USE_OSD) && defined(USE_OSD_PROFILES)
++    case MSP2_SET_OSD_PAGE_FRAME: {
++        if (ARMING_FLAG(ARMED) || dataSize != 5) { return MSP_RESULT_ERROR; }
++        const uint8_t page = sbufReadU8(src);
++        osdPageFrame_t frame;
++        frame.x = sbufReadU8(src); frame.y = sbufReadU8(src);
++        frame.width = sbufReadU8(src); frame.height = sbufReadU8(src);
++        if (!osdSetPageFrame(page, frame)) { return MSP_RESULT_ERROR; }
++        break;
++    }
++    case MSP2_SET_OSD_PAGES_CONFIG: {
++        if (ARMING_FLAG(ARMED) || dataSize != 5) { return MSP_RESULT_ERROR; }
++        const uint8_t version = sbufReadU8(src), selected = sbufReadU8(src), aux = sbufReadU8(src);
++        const uint8_t mode = sbufReadU8(src), count = sbufReadU8(src);
++        if (version != 1 || aux > MAX_AUX_CHANNEL_COUNT || mode > 1 || !count
++            || (mode == OSD_PAGE_MODE_STEP && selected > count)) { return MSP_RESULT_ERROR; }
++        osdPageConfigMutable()->selected = selected; osdPageConfigMutable()->aux = aux;
++        osdPageConfigMutable()->mode = mode; osdPageConfigMutable()->count = count;
++        osdSelectPage(selected); osdPageRequestRefresh();
++        break;
++    }
++    case MSP2_SET_OSD_PAGE: {
++        if (ARMING_FLAG(ARMED) || dataSize != 3 + (OSD_ITEM_COUNT + 7) / 8) { return MSP_RESULT_ERROR; }
++        const uint8_t page = sbufReadU8(src);
++        const uint16_t count = sbufReadU16(src);
++        if (!page || count != OSD_ITEM_COUNT) { return MSP_RESULT_ERROR; }
++        uint8_t bytes[(OSD_ITEM_COUNT + 7) / 8];
++        for (unsigned n = 0; n < sizeof(bytes); n++) { bytes[n] = sbufReadU8(src); }
++        if (OSD_ITEM_COUNT % 8 && bytes[sizeof(bytes) - 1] >> (OSD_ITEM_COUNT % 8)) { return MSP_RESULT_ERROR; }
++        for (unsigned item = 0; item < OSD_ITEM_COUNT; item++) {
++            osdPageMaskSet(osdPageMasksMutable()->visible[item], page, bytes[item / 8] & (1 << (item % 8)));
++        }
++        osdPageMarkConfigured(page);
++        break;
++    }
++#endif
+     case MSP_SELECT_SETTING:
+         value = sbufReadU8(src);
+         if (value & BATTERYPROFILE_MASK) {
+diff --git a/src/main/msp/msp_protocol_v2_betaflight.h b/src/main/msp/msp_protocol_v2_betaflight.h
+index 7ed9dd2..c388b5d 100644
+--- a/src/main/msp/msp_protocol_v2_betaflight.h
++++ b/src/main/msp/msp_protocol_v2_betaflight.h
+@@ -36,6 +36,12 @@
+ #define MSP2_SET_BATTERY_PROFILE            0x300F
+ #define MSP2_CLI_SETTING                    0x3010
+ #define MSP2_CLI_SETTING_INFO               0x3011
++#define MSP2_OSD_PAGE_FRAME 0x3F04
++#define MSP2_SET_OSD_PAGE_FRAME 0x3F05
++#define MSP2_OSD_PAGES_INFO                 0x3F00
++#define MSP2_OSD_PAGE                       0x3F01
++#define MSP2_SET_OSD_PAGE                   0x3F02
++#define MSP2_SET_OSD_PAGES_CONFIG           0x3F03
+ 
+ // MSP2_SET_TEXT and MSP2_GET_TEXT variable types
+ #define MSP2TEXT_PILOT_NAME                      1
+diff --git a/src/main/osd/osd.c b/src/main/osd/osd.c
+index c4d877b..bf64d6d 100644
+--- a/src/main/osd/osd.c
++++ b/src/main/osd/osd.c
+@@ -163,6 +163,149 @@ PG_REGISTER_WITH_RESET_FN(osdConfig_t, osdConfig, PG_OSD_CONFIG, 13);
+ 
+ PG_REGISTER_WITH_RESET_FN(osdElementConfig_t, osdElementConfig, PG_OSD_ELEMENT_CONFIG, 3);
+ 
++#ifdef USE_OSD_PROFILES
++STATIC_ASSERT(sizeof(osdPageConfig_t) <= PGR_SIZE_MASK, osd_page_config_too_large);
++PG_REGISTER_WITH_RESET_FN(osdPageConfig_t, osdPageConfig, PG_OSD_PAGE_CONFIG, 1);
++STATIC_ASSERT(sizeof(osdPageConfig_t) <= 16, osd_page_settings_must_fit_stack);
++STATIC_ASSERT(sizeof(osdPageMasks_t) <= PGR_SIZE_MASK, osd_page_masks_too_large);
++PG_REGISTER_WITH_RESET_FN(osdPageMasks_t, osdPageMasks, PG_OSD_PAGE_MASKS, 0);
++PG_REGISTER(osdPageFrames_t, osdPageFrames, PG_OSD_PAGE_FRAMES, 0);
++STATIC_ASSERT(sizeof(osdPageFrames_t) <= PGR_SIZE_MASK, osd_page_frames_too_large);
++static uint8_t currentPage;
++
++osdPageFrame_t osdGetPageFrame(uint8_t page)
++{
++    if (page && osdPageFrames()->frame[page - 1].width) {
++        return osdPageFrames()->frame[page - 1];
++    }
++    return (osdPageFrame_t) { OSD_X(osdElementConfig()->item_pos[OSD_CAMERA_FRAME]),
++        OSD_Y(osdElementConfig()->item_pos[OSD_CAMERA_FRAME]),
++        osdConfig()->camera_frame_width, osdConfig()->camera_frame_height };
++}
++
++bool osdSetPageFrame(uint8_t page, osdPageFrame_t frame)
++{
++    if (!page) { return false; }
++    const bool reset = !frame.x && !frame.y && !frame.width && !frame.height;
++    if (!reset && (frame.width < 2 || frame.height < 2 || frame.x + frame.width > 30
++        || frame.y + frame.height > 16)) { return false; }
++    osdPageFramesMutable()->frame[page - 1] = frame;
++    osdPageRequestRefresh();
++    return true;
++}
++
++static bool pageSwitchReady;
++static bool currentPageConfigured;
++static bool pageRefreshPending;
++static osdPageSelector_t pageSelector;
++
++void pgResetFn_osdPageConfig(osdPageConfig_t *config)
++{
++    memset(config, 0, sizeof(*config));
++    config->count = OSD_PAGE_COUNT;
++    config->mode = OSD_PAGE_MODE_ABSOLUTE;
++}
++
++void pgResetFn_osdPageMasks(osdPageMasks_t *config)
++{
++    memset(config, 0, sizeof(*config));
++    for (unsigned page = 1; page <= OSD_PAGE_COUNT; page++) {
++        osdPageMaskSet(config->visible[OSD_WARNINGS], page, true);
++    }
++}
++
++uint8_t osdGetCurrentPage(void)
++{
++    return currentPage;
++}
++
++bool osdPageIsConfigured(uint8_t page)
++{
++    if (!page) { return false; }
++    if (osdPageMaskGet(osdPageMasks()->configured, page)) { return true; }
++    // Old builds stored no explicit configured flags. Preserve their nonempty pages.
++    for (unsigned item = 0; item < OSD_ITEM_COUNT; item++) {
++        if (item != OSD_WARNINGS && osdPageMaskGet(osdPageMasks()->visible[item], page)) {
++            return true;
++        }
++    }
++    return false;
++}
++
++static bool osdPageFallbackVisible(osd_items_e item)
++{
++    return item == OSD_WARNINGS || item == OSD_PROFILE_NAME
++        || VISIBLE_IN_OSD_PROFILE(osdElementConfig()->item_pos[item], 1);
++}
++
++bool osdPageItemVisible(osd_items_e item, uint8_t page)
++{
++    if (!page || (unsigned)item >= OSD_ITEM_COUNT) { return false; }
++    return osdPageIsConfigured(page) ? osdPageMaskGet(osdPageMasks()->visible[item], page)
++        : osdPageFallbackVisible(item);
++}
++
++void osdPageRequestRefresh(void)
++{
++    pageRefreshPending = true;
++}
++
++void osdPageMarkConfigured(uint8_t page)
++{
++    osdPageMaskSet(osdPageMasksMutable()->configured, page, true);
++    osdPageRequestRefresh();
++}
++
++bool osdSelectPage(uint8_t page)
++{
++    if (osdPageConfig()->mode == OSD_PAGE_MODE_STEP && page > osdPageConfig()->count) {
++        return false;
++    }
++    if (page != currentPage) {
++        currentPage = page;
++        currentPageConfigured = osdPageIsConfigured(page);
++        if (osdIsReady) {
++            osdAnalyzeActiveElements();
++        }
++    }
++    return true;
++}
++
++static void osdUpdatePageSwitch(timeUs_t now)
++{
++    const unsigned aux = osdPageConfig()->aux;
++    const unsigned channel = aux + NON_AUX_CHANNEL_COUNT - 1;
++    const bool valid = aux && aux <= MAX_AUX_CHANNEL_COUNT
++        && channel < rxRuntimeState.channelCount
++        && rxAreFlightChannelsValid() && !failsafeIsActive()
++        && !displayIsGrabbed(osdDisplayPort);
++    const float input = valid ? rcData[channel] : 1500;
++    const uint8_t next = osdPageConfig()->mode == OSD_PAGE_MODE_ABSOLUTE
++        ? osdPageAbsolute(currentPage, input, valid, now, &pageSelector)
++        : osdPageStep(currentPage, osdPageConfig()->count, input, valid, &pageSwitchReady);
++    osdSelectPage(next);
++    if (pageRefreshPending) {
++        pageRefreshPending = false;
++        currentPageConfigured = osdPageIsConfigured(currentPage);
++        osdAnalyzeActiveElements();
++    }
++}
++#endif
++
++bool osdItemVisible(osd_items_e item)
++{
++    if ((unsigned)item >= OSD_ITEM_COUNT) {
++        return false;
++    }
++#ifdef USE_OSD_PROFILES
++    if (currentPage) {
++        return currentPageConfigured ? osdPageMaskGet(osdPageMasks()->visible[item], currentPage)
++            : osdPageFallbackVisible(item);
++    }
++#endif
++    return VISIBLE(osdElementConfig()->item_pos[item]);
++}
++
+ // Controls the display order of the OSD post-flight statistics.
+ // Adjust the ordering here to control how the post-flight stats are presented.
+ // Every entry in osd_stats_e should be represented. Any that are missing will not
+@@ -532,6 +675,14 @@ static void osdCompleteInitialization(void)
+ 
+     resumeRefreshAt = micros() + (4 * REFRESH_1S);
+ #ifdef USE_OSD_PROFILES
++    currentPage = osdPageConfig()->selected;
++    if (osdPageConfig()->mode == OSD_PAGE_MODE_STEP && currentPage > osdPageConfig()->count) {
++        currentPage = 0;
++    }
++    pageSwitchReady = false;
++    pageSelector.candidate = 0;
++    currentPageConfigured = osdPageIsConfigured(currentPage);
++    pageRefreshPending = false;
+     setOsdProfile(osdConfig()->osdProfileIndex);
+ #endif
+ 
+@@ -1249,7 +1400,7 @@ STATIC_UNIT_TESTED bool osdProcessStats1(timeUs_t currentTimeUs)
+                    && !suppressStatsDisplay
+                    && !failsafeIsActive()
+                    && (!(getArmingDisableFlags() & (ARMING_DISABLED_RUNAWAY_TAKEOFF | ARMING_DISABLED_CRASH_DETECTED))
+-                       || !VISIBLE(osdElementConfig()->item_pos[OSD_WARNINGS]))) { // suppress stats if runaway takeoff triggered disarm and WARNINGS element is visible
++                       || !osdItemVisible(OSD_WARNINGS))) { // suppress stats if runaway takeoff triggered disarm and WARNINGS element is visible
+             osdStatsEnabled = true;
+             resumeRefreshAt = currentTimeUs + (60 * REFRESH_1S);
+             stats.end_voltage = getStatsVoltage();
+@@ -1293,7 +1444,7 @@ STATIC_UNIT_TESTED bool osdProcessStats1(timeUs_t currentTimeUs)
+         }
+     }
+ 
+-    if (VISIBLE(osdElementConfig()->item_pos[OSD_AUX_VALUE])) {
++    if (osdItemVisible(OSD_AUX_VALUE)) {
+         const uint8_t auxChannel = osdConfig()->aux_channel + NON_AUX_CHANNEL_COUNT - 1;
+         if (currentTimeUs > osdAuxRefreshTimeUs) {
+             // aux channel start after main channels
+@@ -1340,7 +1491,7 @@ static void osdProcessStats3(void)
+ #if defined(USE_ACC)
+     osdGForce = 0.0f;
+     if (sensors(SENSOR_ACC)
+-       && (VISIBLE(osdElementConfig()->item_pos[OSD_G_FORCE]) || osdStatGetState(OSD_STAT_MAX_G_FORCE))) {
++       && (osdItemVisible(OSD_G_FORCE) || osdStatGetState(OSD_STAT_MAX_G_FORCE))) {
+             // only calculate the G force if the element is visible or the stat is enabled
+         osdGForce = acc.accMagnitude;
+     }
+@@ -1441,6 +1592,9 @@ void osdUpdate(timeUs_t currentTimeUs)
+             break;
+         }
+ 
++#ifdef USE_OSD_PROFILES
++        osdUpdatePageSwitch(currentTimeUs);
++#endif
+         osdState = OSD_STATE_UPDATE_HEARTBEAT;
+         break;
+ 
+diff --git a/src/main/osd/osd.h b/src/main/osd/osd.h
+index 0d8e24b..175e6e2 100644
+--- a/src/main/osd/osd.h
++++ b/src/main/osd/osd.h
+@@ -26,6 +26,7 @@
+ #include "drivers/display.h"
+ 
+ #include "pg/pg.h"
++#include "osd/osd_pages.h"
+ 
+ #include "sensors/esc_sensor.h"
+ 
+@@ -415,6 +416,35 @@ typedef struct osdElementConfig_s {
+ 
+ PG_DECLARE(osdElementConfig_t, osdElementConfig);
+ 
++#ifdef USE_OSD_PROFILES
++typedef struct osdPageConfig_s {
++    uint8_t selected; // 0 = standard profiles; 1..255 = custom page
++    uint8_t count;    // number of pages included in the switch cycle
++    uint8_t aux;      // 0 = disabled; 1 = AUX1
++    uint8_t mode;     // 0 = step; 1 = absolute potentiometer
++} osdPageConfig_t;
++PG_DECLARE(osdPageConfig_t, osdPageConfig);
++// Keep masks separate: the app setting-info handler creates a PG-sized stack copy.
++typedef struct osdPageMasks_s {
++    uint32_t visible[OSD_ITEM_COUNT][OSD_PAGE_WORDS];
++    uint32_t configured[OSD_PAGE_WORDS];
++} osdPageMasks_t;
++PG_DECLARE(osdPageMasks_t, osdPageMasks);
++typedef struct osdPageFrame_s { uint8_t x, y, width, height; } osdPageFrame_t;
++typedef struct osdPageFrames_s { osdPageFrame_t frame[OSD_PAGE_COUNT]; } osdPageFrames_t;
++PG_DECLARE(osdPageFrames_t, osdPageFrames);
++osdPageFrame_t osdGetPageFrame(uint8_t page);
++bool osdSetPageFrame(uint8_t page, osdPageFrame_t frame);
++
++uint8_t osdGetCurrentPage(void);
++bool osdSelectPage(uint8_t page);
++bool osdPageIsConfigured(uint8_t page);
++bool osdPageItemVisible(osd_items_e item, uint8_t page);
++void osdPageMarkConfigured(uint8_t page);
++void osdPageRequestRefresh(void);
++#endif
++bool osdItemVisible(osd_items_e item);
++
+ typedef struct statistic_s {
+     timeUs_t armed_time;
+     int16_t max_speed;
+diff --git a/src/main/osd/osd_elements.c b/src/main/osd/osd_elements.c
+index 580d4d3..0d00367 100644
+--- a/src/main/osd/osd_elements.c
++++ b/src/main/osd/osd_elements.c
+@@ -948,10 +948,24 @@ static void osdElementCoreTemperature(osdElementParms_t *element)
+ static void osdBackgroundCameraFrame(osdElementParms_t *element)
+ {
+     static enum {TOP, MIDDLE, BOTTOM} renderPhase = TOP;
++    static uint8_t i = 1;
++    static uint32_t previousGeometry;
+     const uint8_t xpos = element->elemPosX;
+     const uint8_t ypos = element->elemPosY;
+-    const uint8_t width = constrain(osdConfig()->camera_frame_width, OSD_CAMERA_FRAME_MIN_WIDTH, OSD_CAMERA_FRAME_MAX_WIDTH);
+-    const uint8_t height = constrain(osdConfig()->camera_frame_height, OSD_CAMERA_FRAME_MIN_HEIGHT, OSD_CAMERA_FRAME_MAX_HEIGHT);
++#ifdef USE_OSD_PROFILES
++    const osdPageFrame_t frame = osdGetPageFrame(osdGetCurrentPage());
++    const uint8_t frameWidth = frame.width, frameHeight = frame.height;
++#else
++    const uint8_t frameWidth = osdConfig()->camera_frame_width, frameHeight = osdConfig()->camera_frame_height;
++#endif
++    const uint8_t width = constrain(frameWidth, OSD_CAMERA_FRAME_MIN_WIDTH, OSD_CAMERA_FRAME_MAX_WIDTH);
++    const uint8_t height = constrain(frameHeight, OSD_CAMERA_FRAME_MIN_HEIGHT, OSD_CAMERA_FRAME_MAX_HEIGHT);
++    const uint32_t geometry = xpos | ((uint32_t)ypos << 8) | ((uint32_t)width << 16) | ((uint32_t)height << 24);
++    if (geometry != previousGeometry) {
++        previousGeometry = geometry;
++        renderPhase = TOP;
++        i = 1;
++    }
+ 
+     if (renderPhase != BOTTOM) {
+         // Rendering not yet complete
+@@ -959,7 +973,6 @@ static void osdBackgroundCameraFrame(osdElementParms_t *element)
+     }
+ 
+     if (renderPhase == MIDDLE) {
+-        static uint8_t i = 1;
+ 
+         osdDisplayWriteChar(element, xpos, ypos + i, DISPLAYPORT_SEVERITY_NORMAL, SYM_STICK_OVERLAY_VERTICAL);
+         osdDisplayWriteChar(element, xpos + width - 1, ypos + i, DISPLAYPORT_SEVERITY_NORMAL, SYM_STICK_OVERLAY_VERTICAL);
+@@ -1121,6 +1134,10 @@ static void osdElementPidProfileName(osdElementParms_t *element)
+ #ifdef USE_OSD_PROFILES
+ static void osdElementOsdProfileName(osdElementParms_t *element)
+ {
++    if (osdGetCurrentPage()) {
++        tfp_sprintf(element->buff, "PAGE_%u", osdGetCurrentPage());
++        return;
++    }
+     uint8_t profileIndex = getCurrentOsdProfileIndex();
+ 
+     if (strlen(osdConfig()->profile[profileIndex - 1]) == 0) {
+@@ -2370,7 +2387,7 @@ const osdElementDrawFn osdElementBackgroundFunction[OSD_ITEM_COUNT] = {
+ 
+ static void osdAddActiveElement(osd_items_e element)
+ {
+-    if (VISIBLE(osdElementConfig()->item_pos[element])) {
++    if (osdItemVisible(element)) {
+         activeOsdElementArray[activeOsdElementCount++] = element;
+     }
+ }
+@@ -2453,6 +2470,12 @@ static bool osdDrawSingleElement(displayPort_t *osdDisplayPort, uint8_t item)
+ 
+     uint8_t elemPosX = OSD_X(osdElementConfig()->item_pos[item]);
+     uint8_t elemPosY = OSD_Y(osdElementConfig()->item_pos[item]);
++#ifdef USE_OSD_PROFILES
++    if (item == OSD_CAMERA_FRAME) {
++        const osdPageFrame_t frame = osdGetPageFrame(osdGetCurrentPage());
++        elemPosX = frame.x; elemPosY = frame.y;
++    }
++#endif
+ 
+     if (displayExtended(osdDisplayPort, elemPosX, elemPosY, item, false /* not background */)) {
+         // Element has been handled by a specialised handler (e.g. artificial horizon by FBOSD framebuffer driver).
+@@ -2496,6 +2519,12 @@ static bool osdDrawSingleElementBackground(displayPort_t *osdDisplayPort, uint8_
+ 
+     uint8_t elemPosX = OSD_X(osdElementConfig()->item_pos[item]);
+     uint8_t elemPosY = OSD_Y(osdElementConfig()->item_pos[item]);
++#ifdef USE_OSD_PROFILES
++    if (item == OSD_CAMERA_FRAME) {
++        const osdPageFrame_t frame = osdGetPageFrame(osdGetCurrentPage());
++        elemPosX = frame.x; elemPosY = frame.y;
++    }
++#endif
+ 
+     activeElement.item = item;
+     activeElement.elemPosX = elemPosX;
+diff --git a/src/main/osd/osd_pages.h b/src/main/osd/osd_pages.h
+new file mode 100644
+index 0000000..3eaa469
+--- /dev/null
++++ b/src/main/osd/osd_pages.h
+@@ -0,0 +1,79 @@
++// Custom OSD pages extension. SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++#include <stdbool.h>
++#include <stdint.h>
++
++// Page zero leaves the standard three profiles in control.
++#define OSD_PAGE_COUNT 255
++#define OSD_PAGE_WORDS 8
++#define OSD_PAGE_MODE_STEP 0
++#define OSD_PAGE_MODE_ABSOLUTE 1
++#define OSD_PAGE_SETTLE_US 100000
++
++static inline bool osdPageMaskGet(const uint32_t *mask, unsigned page)
++{
++    return page >= 1 && page <= OSD_PAGE_COUNT
++        && (mask[(page - 1) / 32] & (UINT32_C(1) << ((page - 1) % 32)));
++}
++
++static inline void osdPageMaskSet(uint32_t *mask, unsigned page, bool visible)
++{
++    if (page < 1 || page > OSD_PAGE_COUNT) {
++        return;
++    }
++    const uint32_t bit = UINT32_C(1) << ((page - 1) % 32);
++    if (visible) {
++        mask[(page - 1) / 32] |= bit;
++    } else {
++        mask[(page - 1) / 32] &= ~bit;
++    }
++}
++
++// A centre position is required before each step, including after RX loss.
++// Holding either end never repeats. No flash writes occur during switching.
++static inline uint8_t osdPageStep(uint8_t page, uint8_t count, float channel,
++    bool valid, bool *ready)
++{
++    if (!valid || !page || !count || page > count || channel < 900 || channel > 2100) {
++        *ready = false;
++        return page;
++    }
++    if (channel >= 1400 && channel <= 1600) {
++        *ready = true;
++    } else if (*ready && (channel < 1250 || channel > 1750)) {
++        *ready = false;
++        if (channel > 1750) {
++            return page == count ? 1 : page + 1;
++        }
++        return page == 1 ? count : page - 1;
++    }
++    return page;
++}
++
++// Map the usual 1000..2000 RC range to 255 evenly spaced page centres.
++static inline uint8_t osdPageFromChannel(float channel)
++{
++    if (channel <= 1000) { return 1; }
++    if (channel >= 2000) { return OSD_PAGE_COUNT; }
++    return 1 + (uint8_t)(((channel - 1000) * 254.0f / 1000.0f) + 0.5f);
++}
++
++typedef struct osdPageSelector_s {
++    uint8_t candidate;
++    uint32_t since;
++} osdPageSelector_t;
++
++static inline uint8_t osdPageAbsolute(uint8_t page, float channel, bool valid,
++    uint32_t now, osdPageSelector_t *selector)
++{
++    if (!valid || !page || !(channel >= 900 && channel <= 2100)) {
++        selector->candidate = 0;
++        return page;
++    }
++    const uint8_t next = osdPageFromChannel(channel);
++    if (next != selector->candidate) {
++        selector->candidate = next;
++        selector->since = now;
++    }
++    return (uint32_t)(now - selector->since) >= OSD_PAGE_SETTLE_US ? next : page;
++}
+diff --git a/src/main/pg/pg_ids.h b/src/main/pg/pg_ids.h
+index 16abfa5..9bd437e 100644
+--- a/src/main/pg/pg_ids.h
++++ b/src/main/pg/pg_ids.h
+@@ -175,6 +175,9 @@
+ #define PG_OSD_VIDEO_CONFIG 2046
+ #define PG_OSD_ELEMENT_CONFIG 2045
+ #define PG_OSD_CUSTOM_TEXT_CONFIG 2044
++#define PG_OSD_PAGE_CONFIG 2043 // custom page selector/settings
++#define PG_OSD_PAGE_FRAMES 2041 // independent camera rectangles
++#define PG_OSD_PAGE_MASKS 2042 // custom 255-page visibility table
+ 
+ // 4095 is currently the highest number that can be used for a PGN due to the top 4 bits of the 16 bit value being reserved for the version when the PG is stored in an EEPROM.
+ #define PG_RESERVED_FOR_TESTING_1 4095
+diff --git a/src/platform/common/stm32/config_flash.c b/src/platform/common/stm32/config_flash.c
+index de57543..29853e8 100644
+--- a/src/platform/common/stm32/config_flash.c
++++ b/src/platform/common/stm32/config_flash.c
+@@ -541,18 +541,32 @@ configStreamerResult_e configWriteWord(uintptr_t address, config_streamer_buffer
+         return CONFIG_RESULT_ADDRESS_INVALID;
+     }
+ #elif defined(AT32F4)
++    // Keep USB and other IRQ handlers out of the flash erase/program calls.
++    // Restore PRIMASK on every result, including callers that already masked IRQs.
++    const uint32_t primask = __get_PRIMASK();
++    __disable_irq();
++
++    configStreamerResult_e result = CONFIG_RESULT_SUCCESS;
+     if (address % FLASH_PAGE_SIZE == 0) {
+         const flash_status_type status = flash_sector_erase(address);
+         if (status != FLASH_OPERATE_DONE) {
+-            return CONFIG_RESULT_FAILURE;
++            result = CONFIG_RESULT_FAILURE;
+         }
+     }
+ 
+     STATIC_ASSERT(CONFIG_STREAMER_BUFFER_SIZE == sizeof(uint32_t),  "CONFIG_STREAMER_BUFFER_SIZE does not match written size");
+-    const flash_status_type status = flash_word_program(address, *buffer);
+-    if (status != FLASH_OPERATE_DONE) {
+-        return CONFIG_RESULT_ADDRESS_INVALID;
++    if (result == CONFIG_RESULT_SUCCESS && flash_word_program(address, *buffer) != FLASH_OPERATE_DONE) {
++        result = CONFIG_RESULT_ADDRESS_INVALID;
+     }
++
++    // A driver timeout does not abort the hardware operation. Keep IRQs masked
++    // until both banks are idle, while preserving the original failure result.
++    while (flash_bank1_operation_status_get() == FLASH_OPERATE_BUSY
++        || flash_bank2_operation_status_get() == FLASH_OPERATE_BUSY) {
++    }
++
++    __set_PRIMASK(primask);
++    return result;
+ #elif defined(APM32F4)
+     if (address % FLASH_PAGE_SIZE == 0) {
+         FLASH_EraseInitTypeDef EraseInitStruct = {
+diff --git a/src/test/Makefile b/src/test/Makefile
+index bdaf302..3efb0b2 100644
+--- a/src/test/Makefile
++++ b/src/test/Makefile
+@@ -301,6 +301,7 @@ osd_unittest_SRC := \
+ 		$(USER_DIR)/fc/runtime_config.c
+ 
+ osd_unittest_DEFINES := \
++		USE_OSD_PROFILES= \
+ 		USE_OSD= \
+ 		USE_GPS= \
+ 		USE_RTC_TIME= \
+diff --git a/src/test/unit/osd_unittest.cc b/src/test/unit/osd_unittest.cc
+index 50c08df..345b2d4 100644
+--- a/src/test/unit/osd_unittest.cc
++++ b/src/test/unit/osd_unittest.cc
+@@ -77,6 +77,10 @@ extern "C" {
+     pidProfile_t *currentPidProfile;
+     int16_t debug[DEBUG16_VALUE_COUNT];
+     float rcData[MAX_SUPPORTED_RC_CHANNEL_COUNT];
++    rxRuntimeState_t rxRuntimeState;
++    bool simulationRxValid = true;
++    bool simulationFailsafe = false;
++    bool rxAreFlightChannelsValid(void) { return simulationRxValid; }
+     uint8_t GPS_numSat;
+     uint16_t GPS_distanceToHome;
+     int16_t GPS_directionToHome;
+@@ -124,6 +128,15 @@ uint32_t simulationFeatureFlags = FEATURE_GPS;
+ void setDefaultSimulationState()
+ {
+     memset(osdElementConfigMutable(), 0, sizeof(osdElementConfig_t));
++    memset(osdPageConfigMutable(), 0, sizeof(osdPageConfig_t));
++    memset(osdPageMasksMutable(), 0, sizeof(osdPageMasks_t));
++    memset(osdPageFramesMutable(), 0, sizeof(osdPageFrames_t));
++    osdConfigMutable()->osdProfileIndex = 1;
++    osdPageConfigMutable()->count = OSD_PAGE_COUNT;
++    osdSelectPage(0);
++    simulationRxValid = true;
++    simulationFailsafe = false;
++    rxRuntimeState.channelCount = 8;
+ 
+     rtcTime_t rtcTime = simulationTime / 1000;
+     rtcSet(&rtcTime);
+@@ -1628,7 +1641,7 @@ extern "C" {
+     uint8_t getMotorCount(void){ return 4; }
+     bool areMotorsRunning(void){ return true; }
+     bool pidOsdAntiGravityActive(void) { return false; }
+-    bool failsafeIsActive(void) { return false; }
++    bool failsafeIsActive(void) { return simulationFailsafe; }
+     bool gpsRescueIsConfigured(void) { return false; }
+     bool gpsIsHealthy(void) { return simulationGpsHealthy; }
+     int8_t calculateThrottlePercent(void) { return 0; }
+@@ -1643,3 +1656,174 @@ extern "C" {
+     bool schedulerGetIgnoreTaskExecTime() { return false; }
+     void schedulerSetNextStateTime(timeDelta_t) {}
+ }
++
++// Exercise every page, including all 32-bit boundaries and page 255.
++TEST(OsdPages, MaskIsolationAndBounds)
++{
++    uint32_t mask[OSD_PAGE_WORDS] = {};
++    for (unsigned p = 1; p <= OSD_PAGE_COUNT; p++) {
++        osdPageMaskSet(mask, p, true);
++        for (unsigned q = 1; q <= OSD_PAGE_COUNT; q++) {
++            EXPECT_EQ(p == q, osdPageMaskGet(mask, q));
++        }
++        osdPageMaskSet(mask, p, false);
++        EXPECT_FALSE(osdPageMaskGet(mask, p));
++    }
++    osdPageMaskSet(mask, 0, true);
++    osdPageMaskSet(mask, 256, true);
++    EXPECT_FALSE(osdPageMaskGet(mask, 0));
++    EXPECT_FALSE(osdPageMaskGet(mask, 256));
++    for (unsigned i = 0; i < OSD_PAGE_WORDS; i++) EXPECT_EQ(0U, mask[i]);
++}
++
++#include <math.h>
++
++TEST(OsdPages, AbsoluteAllCentresAndLimits)
++{
++    for (unsigned page = 1; page <= 255; page++) {
++        const float pulse = 1000.0f + (page - 1) * 1000.0f / 254.0f;
++        EXPECT_EQ(page, osdPageFromChannel(pulse));
++        EXPECT_EQ(page, osdPageFromChannel(roundf(pulse)));
++    }
++    EXPECT_EQ(1, osdPageFromChannel(988));
++    EXPECT_EQ(255, osdPageFromChannel(2012));
++    EXPECT_EQ(128, osdPageFromChannel(1500));
++}
++
++TEST_F(OsdTest, IndependentRectanglesAndInheritedGeometry)
++{
++    osdConfigMutable()->camera_frame_width = 20;
++    osdConfigMutable()->camera_frame_height = 8;
++    osdElementConfigMutable()->item_pos[OSD_CAMERA_FRAME] = OSD_POS(3, 2);
++    for (unsigned page = 1; page <= 255; page++) {
++        const osdPageFrame_t inherited = osdGetPageFrame(page);
++        EXPECT_EQ(3, inherited.x); EXPECT_EQ(2, inherited.y);
++        EXPECT_EQ(20, inherited.width); EXPECT_EQ(8, inherited.height);
++    }
++    for (unsigned page = 1; page <= 255; page++) {
++        ASSERT_TRUE(osdSetPageFrame(page, (osdPageFrame_t){ (uint8_t)(page % 8), (uint8_t)(page % 3), (uint8_t)(2 + page % 20), 4 }));
++    }
++    for (unsigned page = 1; page <= 255; page++) {
++        const osdPageFrame_t frame = osdGetPageFrame(page);
++        EXPECT_EQ(page % 8, frame.x); EXPECT_EQ(page % 3, frame.y);
++        EXPECT_EQ(2 + page % 20, frame.width); EXPECT_EQ(4, frame.height);
++    }
++    EXPECT_FALSE(osdSetPageFrame(0, (osdPageFrame_t){0,0,4,4}));
++    EXPECT_FALSE(osdSetPageFrame(150, (osdPageFrame_t){29,0,4,4}));
++    EXPECT_FALSE(osdSetPageFrame(150, (osdPageFrame_t){0,15,4,4}));
++    EXPECT_FALSE(osdSetPageFrame(150, (osdPageFrame_t){0,0,1,4}));
++    EXPECT_EQ(12, osdGetPageFrame(150).width);
++    ASSERT_TRUE(osdSetPageFrame(150, (osdPageFrame_t){0,0,0,0}));
++    EXPECT_EQ(20, osdGetPageFrame(150).width);
++    EXPECT_EQ(20, osdGetPageFrame(0).width);
++    EXPECT_EQ(17, osdGetPageFrame(255).width);
++}
++
++TEST(OsdPages, AbsoluteSettlingInvalidSignalAndClockWrap)
++{
++    osdPageSelector_t selector = {};
++    EXPECT_EQ(1, osdPageAbsolute(1, 2000, true, 0, &selector));
++    EXPECT_EQ(1, osdPageAbsolute(1, 2000, true, 99999, &selector));
++    EXPECT_EQ(255, osdPageAbsolute(1, 2000, true, 100000, &selector));
++    EXPECT_EQ(255, osdPageAbsolute(255, 1000, false, 200000, &selector));
++    EXPECT_EQ(255, osdPageAbsolute(255, 1000, true, 300000, &selector));
++    EXPECT_EQ(255, osdPageAbsolute(255, 1500, true, 390000, &selector));
++    EXPECT_EQ(255, osdPageAbsolute(255, 1500, true, 489999, &selector));
++    EXPECT_EQ(128, osdPageAbsolute(255, 1500, true, 490000, &selector));
++    EXPECT_EQ(128, osdPageAbsolute(128, 2200, true, 600000, &selector));
++    EXPECT_EQ(128, osdPageAbsolute(128, NAN, true, 600001, &selector));
++    EXPECT_EQ(128, osdPageAbsolute(128, 2000, true, UINT32_MAX - 50000, &selector));
++    EXPECT_EQ(255, osdPageAbsolute(128, 2000, true, 50000, &selector));
++    EXPECT_EQ(0, osdPageAbsolute(0, 2000, true, 800000, &selector));
++}
++
++TEST_F(OsdTest, UnconfiguredPagesInheritButExplicitEmptyStaysEmpty)
++{
++    osdPageConfigMutable()->mode = OSD_PAGE_MODE_ABSOLUTE;
++    osdPageConfigMutable()->count = 3;
++    osdElementConfigMutable()->item_pos[OSD_MAIN_BATT_VOLTAGE] = OSD_POS(1, 1) | OSD_PROFILE_1_FLAG;
++    for (unsigned page : {4, 150, 255}) {
++        ASSERT_TRUE(osdSelectPage(page));
++        EXPECT_TRUE(osdItemVisible(OSD_MAIN_BATT_VOLTAGE));
++        EXPECT_TRUE(osdItemVisible(OSD_PROFILE_NAME));
++        EXPECT_FALSE(osdPageIsConfigured(page));
++        osdPageMarkConfigured(page);
++        osdSelectPage(0);
++        osdSelectPage(page);
++        for (unsigned item = 0; item < OSD_ITEM_COUNT; item++) {
++            EXPECT_FALSE(osdItemVisible((osd_items_e)item));
++        }
++    }
++    osdSelectPage(0);
++    EXPECT_TRUE(osdItemVisible(OSD_MAIN_BATT_VOLTAGE));
++}
++
++TEST(OsdPages, StepWrapHoldAndReconnect)
++{
++    bool ready = false;
++    EXPECT_EQ(255, osdPageStep(255, 255, 2000, true, &ready)); // no boot step
++    EXPECT_EQ(255, osdPageStep(255, 255, 1500, true, &ready));
++    EXPECT_EQ(1, osdPageStep(255, 255, 2000, true, &ready));
++    EXPECT_EQ(1, osdPageStep(1, 255, 2000, true, &ready)); // no repeat
++    osdPageStep(1, 255, 1500, true, &ready);
++    EXPECT_EQ(255, osdPageStep(1, 255, 1000, true, &ready));
++    osdPageStep(255, 255, 1500, true, &ready);
++    EXPECT_EQ(255, osdPageStep(255, 255, 1000, false, &ready));
++    EXPECT_EQ(255, osdPageStep(255, 255, 1000, true, &ready)); // reconnect
++    osdPageStep(255, 255, 1500, true, &ready);
++    EXPECT_EQ(254, osdPageStep(255, 255, 1000, true, &ready));
++    EXPECT_EQ(0, osdPageStep(0, 255, 1500, true, &ready));
++    EXPECT_FALSE(ready);
++    EXPECT_EQ(5, osdPageStep(5, 4, 1500, true, &ready));
++    EXPECT_FALSE(ready);
++    osdPageStep(1, 1, 1500, true, &ready);
++    EXPECT_EQ(1, osdPageStep(1, 1, 2000, true, &ready));
++    osdPageStep(1, 255, 1500, true, &ready);
++    EXPECT_EQ(1, osdPageStep(1, 255, 2200, true, &ready));
++    EXPECT_FALSE(ready);
++}
++
++TEST_F(OsdTest, CustomPagesOverrideLegacyAndRestore)
++{
++    osdElementConfigMutable()->item_pos[OSD_MAIN_BATT_VOLTAGE] = OSD_POS(1, 1) | OSD_PROFILE_1_FLAG;
++    EXPECT_TRUE(osdItemVisible(OSD_MAIN_BATT_VOLTAGE));
++    osdPageMaskSet(osdPageMasksMutable()->visible[OSD_RSSI_VALUE], 255, true);
++    EXPECT_TRUE(osdSelectPage(255));
++    EXPECT_FALSE(osdItemVisible(OSD_MAIN_BATT_VOLTAGE));
++    EXPECT_TRUE(osdItemVisible(OSD_RSSI_VALUE));
++    EXPECT_TRUE(osdSelectPage(254));
++    EXPECT_FALSE(osdItemVisible(OSD_RSSI_VALUE));
++    EXPECT_TRUE(osdSelectPage(0));
++    EXPECT_TRUE(osdItemVisible(OSD_MAIN_BATT_VOLTAGE));
++    osdPageConfigMutable()->count = 3;
++    EXPECT_FALSE(osdSelectPage(4));
++    EXPECT_EQ(0, osdGetCurrentPage());
++}
++
++TEST_F(OsdTest, RadioSwitchAndFailsafeIntegration)
++{
++    osdPageConfigMutable()->aux = 1;
++    osdSelectPage(255);
++    rcData[4] = 1500;
++    osdRefresh(); osdRefresh();
++    rcData[4] = 2000;
++    osdRefresh(); osdRefresh();
++    EXPECT_EQ(1, osdGetCurrentPage());
++    osdRefresh();
++    EXPECT_EQ(1, osdGetCurrentPage());
++    rcData[4] = 1500;
++    osdRefresh(); osdRefresh();
++    simulationFailsafe = true;
++    rcData[4] = 1000;
++    osdRefresh(); osdRefresh();
++    EXPECT_EQ(1, osdGetCurrentPage());
++    simulationFailsafe = false;
++    osdRefresh(); osdRefresh();
++    EXPECT_EQ(1, osdGetCurrentPage());
++    rcData[4] = 1500;
++    osdRefresh(); osdRefresh();
++    rcData[4] = 1000;
++    osdRefresh(); osdRefresh();
++    EXPECT_EQ(255, osdGetCurrentPage());
++    osdSelectPage(0);
++}

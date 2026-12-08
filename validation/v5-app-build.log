@@ -1,0 +1,211 @@
+
+> betaflight-app@2026.6.2 build
+> vite build
+
+⚠ SSL certificates not found - Running in HTTP mode
+  WebAuthn features will not be available without HTTPS
+  See WEBAUTHN_SETUP.md for certificate setup instructions
+  Server will be available at: http://localhost:8080
+vite v8.1.5 building client environment for production...
+[2K
+
+../../images/pattern_dark.png referenced in ../../images/pattern_dark.png didn't resolve at build time, it will remain unchanged to be resolved at runtime
+
+../images/corner.svg referenced in ../images/corner.svg didn't resolve at build time, it will remain unchanged to be resolved at runtime
+transforming...✓ 2347 modules transformed.
+[lightningcss minify] 'deep' is not recognized as a valid pseudo-class. Did you mean '::deep' (pseudo-element) or is this a typo?
+4904 |    gap: 1rem;
+4905 |  }
+4906 |  .tab-sensors .sensor-model-box :deep(> div:last-child) {
+     |                                       ^
+4907 |    height: 100%;
+4908 |    min-height: 0;
+[lightningcss minify] 'deep' is not recognized as a valid pseudo-class. Did you mean '::deep' (pseudo-element) or is this a typo?
+10084|      opacity: 0.75;
+10085|  }
+10086|  .dialog-input-code :deep(input) {
+     |                           ^
+10087|      text-align: center;
+10088|      letter-spacing: 0.15em;
+rendering chunks...
+[vite-plugin-static-copy] Copied 322 items.
+computing gzip size...
+src/dist/assets/spectrum-export-worker-R4-eYdNO.js              0.22 kB
+src/dist/assets/csv-export-worker-0nMX4w8V.js                   0.45 kB
+src/dist/manifest.webmanifest                                   0.48 kB
+src/dist/components/tabs/receiver-msp/receiver_msp.html         0.65 kB │ gzip:   0.30 kB
+src/dist/assets/gpx-export-worker-DUTbTMuA.js                   1.28 kB
+src/dist/index.html                                             1.40 kB │ gzip:   0.63 kB
+src/dist/assets/dark-wide-2-CX0uURxT.svg                        4.55 kB │ gzip:   2.04 kB
+src/dist/assets/light-wide-2-CAKxsCf0.svg                       4.55 kB │ gzip:   2.04 kB
+src/dist/assets/light-wide-1-BlIkpgCc.svg                       4.56 kB │ gzip:   2.03 kB
+src/dist/assets/bf_logo_white-CiY_eg7y.svg                      4.71 kB │ gzip:   1.83 kB
+src/dist/assets/kiss-Cwo-OQoO.svg                               5.50 kB │ gzip:   1.85 kB
+src/dist/assets/cf_failsafe_procedure4-dark-NlL4brAz.svg        5.73 kB │ gzip:   2.07 kB
+src/dist/assets/cf_failsafe_procedure4-yZHd7qXg.svg             5.74 kB │ gzip:   2.07 kB
+src/dist/assets/betaflight-De2b1rlM.svg                         6.19 kB │ gzip:   2.16 kB
+src/dist/assets/apple-touch-icon-PPN-phB6.png                  13.30 kB
+src/dist/assets/btn-donate-B5bc84WL.png                        13.78 kB
+src/dist/assets/quickrates-sTuOb-dE.svg                        14.05 kB │ gzip:   5.67 kB
+src/dist/assets/actual-DshvD2_z.svg                            16.62 kB │ gzip:   3.51 kB
+src/dist/assets/opensans-light-webfont-Coknpdqp.woff2          18.24 kB
+src/dist/assets/opensans-regular-webfont-BgRf-pwh.woff2        18.83 kB
+src/dist/assets/opensans-semibold-webfont-DBPpg6ul.woff2       18.93 kB
+src/dist/assets/opensans-bold-webfont-DzJRFiHz.woff2           19.39 kB
+src/dist/assets/opensans-bolditalic-webfont-PbMKH9bg.woff2     20.47 kB
+src/dist/assets/opensans-italic-webfont-Db8nO18m.woff2         20.75 kB
+src/dist/assets/opensans-light-webfont-BiXcNh44.woff           24.19 kB
+src/dist/assets/opensans-regular-webfont-je7XY-Ll.woff         24.88 kB
+src/dist/assets/opensans-semibold-webfont-B4ebYzgM.woff        24.96 kB
+src/dist/assets/opensans-bold-webfont-nz_SitT4.woff            25.58 kB
+src/dist/assets/opensans-bolditalic-webfont-C-HlaKyn.woff      26.97 kB
+src/dist/assets/opensans-italic-webfont-BOw_ibqg.woff          27.26 kB
+src/dist/assets/blackbox-default-backdrop-Bs6uQghg.png         52.41 kB
+src/dist/assets/pattern_light-DqECYP27.png                     61.11 kB
+src/dist/assets/osd-bg-1-D-hAF0Rf.jpg                         305.76 kB
+src/dist/assets/favicon-ZovBz1DT.ico                          313.90 kB
+src/dist/assets/receiver_msp-n65cnnio.css                       2.14 kB │ gzip:   0.78 kB
+src/dist/assets/ol-c_1sG1-7.css                                 5.26 kB │ gzip:   1.35 kB
+src/dist/assets/dark-theme-B0QNCCH8.css                       231.52 kB │ gzip:  34.80 kB
+src/dist/assets/main-BZl1doWX.css                             296.04 kB │ gzip:  56.42 kB
+src/dist/assets/esp8266-ChGOacOh.js                             0.06 kB │ gzip:   0.07 kB
+src/dist/assets/rom-eeWiO07Z.js                                 0.22 kB │ gzip:   0.19 kB
+src/dist/assets/esp32c6-fWzFRIxY.js                             1.92 kB │ gzip:   0.91 kB
+src/dist/assets/esp32c2-Bf7Rf-md.js                             2.05 kB │ gzip:   1.01 kB
+src/dist/assets/esp32h2-GISFg0Rf.js                             2.31 kB │ gzip:   1.04 kB
+src/dist/assets/esp32c3-CO1yUbct.js                             2.73 kB │ gzip:   1.21 kB
+src/dist/assets/receiver_msp-BY72veZT.js                        2.85 kB │ gzip:   1.40 kB
+src/dist/assets/esp32c61-CW2B4KjB.js                            2.95 kB │ gzip:   1.15 kB
+src/dist/assets/esp32-C8nRdrIX.js                               3.36 kB │ gzip:   1.60 kB
+src/dist/assets/esp32s3-vlJU_tDY.js                             3.79 kB │ gzip:   1.45 kB
+src/dist/assets/stub_flasher_32c2-DNonOeew.js                   4.95 kB │ gzip:   3.40 kB
+src/dist/assets/stub_flasher_32-CjtdTvhc.js                     5.14 kB │ gzip:   3.40 kB
+src/dist/assets/esp32c5-DYz_WKrm.js                             5.16 kB │ gzip:   2.00 kB
+src/dist/assets/stub_flasher_32c6-DeY1L1JR.js                   5.50 kB │ gzip:   3.74 kB
+src/dist/assets/stub_flasher_32c61-B9ViWE_2.js                  5.50 kB │ gzip:   3.75 kB
+src/dist/assets/stub_flasher_32h2-D7VeKsp3.js                   5.50 kB │ gzip:   3.75 kB
+src/dist/assets/esp32s2-BUMCff-U.js                             5.51 kB │ gzip:   1.94 kB
+src/dist/assets/stub_flasher_32c3-B5aGaWtF.js                   5.60 kB │ gzip:   3.84 kB
+src/dist/assets/workbox-window.prod.es5-Bd17z0YL.js             5.65 kB │ gzip:   2.20 kB
+src/dist/assets/stub_flasher_32s2-DJJBwldO.js                   6.37 kB │ gzip:   4.12 kB
+src/dist/assets/stub_flasher_32c5-BDhwtIo7.js                   7.01 kB │ gzip:   4.73 kB
+src/dist/assets/stub_flasher_32p4rc1-p7EPUAvY.js                7.46 kB │ gzip:   4.98 kB
+src/dist/assets/stub_flasher_32s3-tuCbt8bU.js                   7.62 kB │ gzip:   4.89 kB
+src/dist/assets/stub_flasher_32p4-Bb2Wtu69.js                   7.67 kB │ gzip:   5.04 kB
+src/dist/assets/esp32p4-cvCv3VHS.js                             8.76 kB │ gzip:   2.62 kB
+src/dist/assets/browser-ponyfill-BYbwANYx.js                   10.48 kB │ gzip:   3.57 kB
+src/dist/assets/stub_flasher_8266-DjoUeugS.js                  12.25 kB │ gzip:   7.58 kB
+src/dist/assets/fc-CbTTiquS.js                                 41.08 kB │ gzip:  12.94 kB
+src/dist/assets/lib-zmV08OIv.js                                99.13 kB │ gzip:  30.58 kB
+src/dist/assets/dark-theme-z-RKy1KD.js                        179.81 kB │ gzip:  66.28 kB
+src/dist/assets/window_watchers-C_jDw5gp.js                   629.31 kB │ gzip: 161.72 kB
+src/dist/assets/main-CADHM58q.js                            3,350.90 kB │ gzip: 922.14 kB
+
+[IMPORT_IS_UNDEFINED] Import `VertexColors` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/CanvasRenderer.js:536:47 ]
+     │
+ 536 │                 if (material.vertexColors !== THREE.VertexColors) {
+     │                                               ─────────┬────────  
+     │                                                        ╰────────── 
+─────╯
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[IMPORT_IS_UNDEFINED] Import `FaceColors` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/CanvasRenderer.js:598:47 ]
+     │
+ 598 │                 if (material.vertexColors === THREE.FaceColors) {
+     │                                               ────────┬───────  
+     │                                                       ╰───────── 
+─────╯
+
+[IMPORT_IS_UNDEFINED] Import `SphericalReflectionMapping` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/CanvasRenderer.js:646:53 ]
+     │
+ 646 │                     if (material.envMap.mapping === THREE.SphericalReflectionMapping) {
+     │                                                     ────────────────┬───────────────  
+     │                                                                     ╰───────────────── 
+─────╯
+
+[IMPORT_IS_UNDEFINED] Import `FaceColors` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/CanvasRenderer.js:678:51 ]
+     │
+ 678 │                     if (material.vertexColors === THREE.FaceColors) {
+     │                                                   ────────┬───────  
+     │                                                           ╰───────── 
+─────╯
+
+[IMPORT_IS_UNDEFINED] Import `VertexColors` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/Projector.js:234:58 ]
+     │
+ 234 │                     if (object.material.vertexColors === THREE.VertexColors) {
+     │                                                          ─────────┬────────  
+     │                                                                   ╰────────── 
+─────╯
+
+[IMPORT_IS_UNDEFINED] Import `FaceColors` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/Projector.js:280:51 ]
+     │
+ 280 │                     if (material.vertexColors === THREE.FaceColors) {
+     │                                                   ────────┬───────  
+     │                                                           ╰───────── 
+─────╯
+
+[IMPORT_IS_UNDEFINED] Import `Geometry` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/Projector.js:490:52 ]
+     │
+ 490 │                     } else if (geometry instanceof THREE.Geometry) {
+     │                                                    ───────┬──────  
+     │                                                           ╰──────── 
+─────╯
+
+[IMPORT_IS_UNDEFINED] Import `Geometry` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/Projector.js:631:52 ]
+     │
+ 631 │                     } else if (geometry instanceof THREE.Geometry) {
+     │                                                    ───────┬──────  
+     │                                                           ╰──────── 
+─────╯
+
+[IMPORT_IS_UNDEFINED] Import `VertexColors` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/Projector.js:668:70 ]
+     │
+ 668 │                                 if (object.material.vertexColors === THREE.VertexColors) {
+     │                                                                      ─────────┬────────  
+     │                                                                               ╰────────── 
+─────╯
+
+[IMPORT_IS_UNDEFINED] Import `Geometry` will always be undefined because there is no matching export in 'node_modules/three/build/three.module.js'
+     ╭─[ src/js/utils/three/Projector.js:680:45 ]
+     │
+ 680 │                     if (geometry instanceof THREE.Geometry) {
+     │                                             ───────┬──────  
+     │                                                    ╰──────── 
+─────╯
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/js/msp.js is dynamically imported by src/stores/connection.js but also statically imported by src/App.vue, src/components/EscDshotDirection/EscDshotCommandQueue.js, src/components/dialogs/BoardAlignmentWizardDialog.vue, src/components/dialogs/MotorOutputReorderingDialog.vue, src/components/init.js, ..., dynamic import will not move module into another chunk.
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/js/VirtualFC.js is dynamically imported by src/stores/osd.js but also statically imported by src/js/serial_backend.js, dynamic import will not move module into another chunk.
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/js/serial_backend.js is dynamically imported by src/js/tab_switch.js but also statically imported by src/components/device-picker/ConnectButton.vue, src/components/tabs/OsdTab.vue, src/components/tabs/PresetsTab.vue, src/composables/useCli.js, src/composables/useMspCliSession.js, ..., dynamic import will not move module into another chunk.
+
+[INEFFECTIVE_DYNAMIC_IMPORT] src/js/tab_switch.js is dynamically imported by src/js/gui.js but also statically imported by src/components/sidebar/Sidebar.vue, src/components/user-session/UserSession.vue, src/js/LoginManager.js, src/js/main.js, src/js/serial_backend.js, dynamic import will not move module into another chunk.
+
+[PLUGIN_TIMINGS] Your build spent significant time in plugins. Here is a breakdown:
+  - nuxt:ui:icons (18%)
+  - nuxt:ui:plugins (17%)
+  - nuxt:ui (17%)
+  - nuxt:ui:templates (17%)
+  - nuxt:ui:components (13%)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+✓ built in 6.42s
+PWA v1.3.0
+mode      generateSW
+precache  374 entries (42122.88 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-2fbc6a65.js
